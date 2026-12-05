@@ -11,7 +11,7 @@ import {
   TWIST_CIPHER
 } from "../../shared/puzzleData";
 import { decodeWithDials } from "../../shared/validation";
-import { createInitialLocalState, RoomClient } from "../lib/roomClient";
+import { createInitialLocalState, getInitialJoinOrigin, getTransportMode, RoomClient } from "../lib/roomClient";
 import { ComicSlideshow } from "./ComicSlideshow";
 import { sfx } from "../lib/sfx";
 
@@ -30,6 +30,9 @@ export const HostBoard: React.FC<Props> = ({ roomCode }) => {
   const [showHostDrawer, setShowHostDrawer] = useState(false);
   const [muted, setMuted] = useState(false);
   const [now, setNow] = useState(Date.now());
+  const [lanOrigins, setLanOrigins] = useState<string[]>([]);
+  const [selectedOrigin, setSelectedOrigin] = useState<string>(() => getInitialJoinOrigin());
+  const transportMode = getTransportMode();
   const clientRef = useRef<RoomClient | null>(null);
   const prevPhaseRef = useRef<string>(state.phase);
 
@@ -38,12 +41,29 @@ export const HostBoard: React.FC<Props> = ({ roomCode }) => {
       roomCode,
       true,
       (s) => setState(s),
-      () => {}
+      () => {},
+      "host"
     );
     clientRef.current = client;
     client.send({ type: "JOIN_ROOM", playerId: "host", name: "Host", role: "host" });
     return () => client.close();
   }, [roomCode]);
+
+  useEffect(() => {
+    if (transportMode !== "lan") return;
+    fetch("/api/host-info")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((info: { primaryOrigin?: string; lanOrigins?: string[] } | null) => {
+        if (!info) return;
+        if (Array.isArray(info.lanOrigins) && info.lanOrigins.length > 0) {
+          setLanOrigins(info.lanOrigins);
+        }
+        if (info.primaryOrigin) {
+          setSelectedOrigin(info.primaryOrigin);
+        }
+      })
+      .catch(() => {});
+  }, [transportMode]);
 
   useEffect(() => {
     if (prevPhaseRef.current !== state.phase) {
@@ -88,7 +108,7 @@ export const HostBoard: React.FC<Props> = ({ roomCode }) => {
   const secs = Math.floor((remainingMs % 60000) / 1000);
 
   const isMidnight = state.phase === "ACT_3_ESCAPE_MAP" || state.phase === "DEBRIEF_HISTORICITY";
-  const joinUrl = `${window.location.origin}/play?room=${state.roomCode}`;
+  const joinUrl = `${selectedOrigin}/play?room=${state.roomCode}`;
   const playerList = Object.values(state.players);
 
   const activePath = state.escapeState.pathLocked
@@ -162,10 +182,43 @@ export const HostBoard: React.FC<Props> = ({ roomCode }) => {
             {state.phase === "LOBBY" && (
               <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
                 <div className="flex flex-col items-center justify-center rounded-xl border border-amber-500/30 bg-[#F5EBD6] p-8 text-[#1A1410]">
+                  <span
+                    className={`mb-3 rounded-full px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider ${
+                      transportMode === "lan"
+                        ? "bg-emerald-900 text-emerald-100"
+                        : transportMode === "partykit"
+                        ? "bg-sky-900 text-sky-100"
+                        : "bg-amber-900/20 text-amber-950"
+                    }`}
+                  >
+                    {transportMode === "lan"
+                      ? "Home Wi-Fi LAN · Ready for Phones"
+                      : transportMode === "partykit"
+                      ? "Cloud PartyKit Room"
+                      : "Local Tabs Only · Run npm run lan for Phones"}
+                  </span>
                   <QRCodeSVG value={joinUrl} size={220} />
                   <div className="mt-4 text-xs font-bold uppercase tracking-widest text-[#7A1F1F]">Scan to Join on Phone</div>
                   <div className="mt-1 font-mono text-6xl font-black tracking-[0.2em] text-[#1A1410]">{state.roomCode}</div>
                   <div className="mt-2 font-mono text-xs text-stone-600">{joinUrl}</div>
+                  {lanOrigins.length > 1 && (
+                    <div className="mt-3 flex flex-wrap justify-center gap-1.5">
+                      {lanOrigins.map((originOption) => (
+                        <button
+                          key={originOption}
+                          type="button"
+                          onClick={() => setSelectedOrigin(originOption)}
+                          className={`rounded border px-2 py-0.5 font-mono text-[10px] font-bold ${
+                            selectedOrigin === originOption
+                              ? "border-[#7A1F1F] bg-[#7A1F1F] text-white"
+                              : "border-stone-400 bg-white/70 text-stone-700"
+                          }`}
+                        >
+                          {originOption.replace("http://", "")}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 <div className="flex flex-col justify-between rounded-xl border border-amber-500/30 bg-black/40 p-8">
                   <div>
@@ -175,7 +228,16 @@ export const HostBoard: React.FC<Props> = ({ roomCode }) => {
                         <p className="text-sm text-stone-400">Waiting for 2–6 players to scan in...</p>
                       ) : (
                         playerList.map((p) => (
-                          <span key={p.id} className="rounded-full border border-amber-400/50 bg-amber-500/15 px-4 py-1.5 text-base font-bold text-amber-100">
+                          <span
+                            key={p.id}
+                            className="inline-flex items-center gap-2 rounded-full border border-amber-400/50 bg-amber-500/15 px-4 py-1.5 text-base font-bold text-amber-100"
+                          >
+                            <span
+                              className={`h-2.5 w-2.5 rounded-full ${
+                                p.connected ? "bg-emerald-400" : "bg-amber-500/50"
+                              }`}
+                              title={p.connected ? "Connected" : "Reconnecting"}
+                            />
                             {p.name}
                           </span>
                         ))

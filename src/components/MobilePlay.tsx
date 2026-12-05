@@ -42,7 +42,8 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
           setFeedback({ ok: fb.ok, message: fb.message });
           sfx.play(fb.ok ? "pin" : "error");
         }
-      }
+      },
+      playerId
     );
     clientRef.current = client;
     client.send({ type: "JOIN_ROOM", playerId, name, role: "player" });

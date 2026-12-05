@@ -7,6 +7,9 @@
     "dev": "vite",
     "dev:party": "partykit dev",
     "build": "tsc && vite build",
+    "build:lan": "esbuild server/lan-server.ts --bundle --platform=node --format=esm --packages=external --outfile=dist-server/lan.mjs",
+    "build:all": "npm run build && npm run build:lan",
+    "lan": "npm run build:all && node scripts/lan.mjs",
     "preview": "vite preview",
     "deploy:party": "partykit deploy"
   },

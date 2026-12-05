@@ -10,10 +10,36 @@ import { Act3Mobile } from "./Act3Mobile";
 import { TwistCipher } from "./TwistCipher";
 import { DossierLocker } from "./DossierLocker";
 import { sfx } from "../lib/sfx";
+import {
+  Act1ShiftVisual,
+  ArchiveCrestSvg,
+  DeskStandbySvg,
+  DispatchEnvelopeIcon,
+  HistoricityMedallion,
+  TrayEmblemIcon,
+  UiActionIcon
+} from "./art/PhoneAssets";
 
 interface Props {
   initialRoomCode: string;
 }
+
+/** Framed 16:9 copy of the comic panel on the TV. Falls back to the crest if the image fails. */
+const SlidePreview: React.FC<{ src: string; alt: string }> = ({ src, alt }) => {
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className="relative aspect-video w-full overflow-hidden rounded-md border-2 border-[#060D18] bg-[#060D18] shadow-[3px_3px_0_#E5A024]">
+      {failed ? (
+        <div className="flex h-full w-full items-center justify-center">
+          <ArchiveCrestSvg className="h-20 w-20 opacity-80" />
+        </div>
+      ) : (
+        <img src={src} alt={alt} loading="lazy" onError={() => setFailed(true)} className="h-full w-full object-cover" />
+      )}
+      <div className="pointer-events-none absolute inset-0 border border-[#F4E7CE]/20" />
+    </div>
+  );
+};
 
 export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
   const playerId = getOrCreatePlayerId();
@@ -54,7 +80,8 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
     return (
       <div className="flex min-h-screen flex-col justify-center bg-[#0B1628] p-6 text-[#F4E7CE]">
         <div className="riso-card mx-auto w-full max-w-sm space-y-4 rounded-xl border-2 border-[#E5A024]/60 bg-[#12213A] p-6">
-          <h1 className="font-serif text-2xl font-bold text-[#F4E7CE]">Join Herod's Desk</h1>
+          <ArchiveCrestSvg className="mx-auto h-24 w-24" />
+          <h1 className="text-center font-serif text-2xl font-bold text-[#F4E7CE]">Join Herod's Desk</h1>
           <div>
             <label className="font-mono text-xs font-bold uppercase text-[#E5A024]">Room Code</label>
             <input
@@ -117,8 +144,9 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
               <button
                 type="button"
                 onClick={() => setLockerOpen(true)}
-                className="rounded border border-[#E5A024] bg-[#12213A] px-2 py-1 text-[11px] font-bold text-[#E5A024]"
+                className="inline-flex items-center gap-1 rounded border border-[#E5A024] bg-[#12213A] px-2 py-1 text-[11px] font-bold text-[#E5A024]"
               >
+                <UiActionIcon name="dossier" className="h-3.5 w-3.5 shrink-0" />
                 Dossier
               </button>
             )}
@@ -129,8 +157,9 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
                 setGuidedMode(next);
                 localStorage.setItem("bethlehem_guided", String(next));
               }}
-              className="rounded border border-[#F4E7CE]/30 px-2 py-1 text-[11px] font-bold text-[#F4E7CE]"
+              className="inline-flex items-center gap-1 rounded border border-[#F4E7CE]/30 px-2 py-1 text-[11px] font-bold text-[#F4E7CE]"
             >
+              <UiActionIcon name={guidedMode ? "guided" : "expert"} className="h-3.5 w-3.5 shrink-0" />
               {guidedMode ? "Guided" : "Expert"}
             </button>
             <button
@@ -139,8 +168,9 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
                 setShowHints((v) => !v);
                 setHintTier(1);
               }}
-              className="rounded bg-[#E5A024] px-2.5 py-1 text-[11px] font-bold text-[#060D18]"
+              className="inline-flex items-center gap-1 rounded bg-[#E5A024] px-2.5 py-1 text-[11px] font-bold text-[#060D18]"
             >
+              <UiActionIcon name="hints" className="h-3.5 w-3.5 shrink-0" />
               Hints
             </button>
           </div>
@@ -153,12 +183,13 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
               const pinned = Boolean(state.pinnedFindings[tid]);
               const holder = state.trayOwners[tid];
               const holderLabel = pinned
-                ? "Done ✓"
+                ? "Done"
                 : holder === playerId
                 ? "Yours"
                 : holder
                 ? state.players[holder]?.name?.slice(0, 6) || "Busy"
                 : "Open";
+              const holderIcon = pinned ? "verifiedStamp" : holder === playerId ? "claimHand" : holder ? "peekEye" : null;
               return (
                 <button
                   key={tid}
@@ -174,8 +205,14 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
                       : "border-[#F4E7CE]/20 bg-[#0B1628] text-[#DFCFAF]"
                   }`}
                 >
-                  <div>{TRAY_META[tid].shape} {tid}</div>
-                  <div className="text-[10px] text-[#E5A024]">{holderLabel}</div>
+                  <div className="flex items-center justify-center gap-1">
+                    <TrayEmblemIcon tray={tid} className="h-5 w-5 shrink-0" />
+                    <span>{tid}</span>
+                  </div>
+                  <div className="mt-0.5 flex items-center justify-center gap-0.5 text-[10px] text-[#E5A024]">
+                    {holderIcon && <UiActionIcon name={holderIcon} className="h-3 w-3 shrink-0" />}
+                    <span className="truncate">{holderLabel}</span>
+                  </div>
                 </button>
               );
             })}
@@ -203,6 +240,7 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
             <div className="inline-block border border-[#E5A024] bg-[#060D18] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-[#E5A024]">
               Watch the Main Screen · Case Briefing
             </div>
+            <SlidePreview key={activeSlide.image} src={activeSlide.image} alt={activeSlide.title} />
             <h2 className="font-serif text-xl font-bold text-[#F4E7CE]">{activeSlide.title}</h2>
             <p className="font-mono text-[10px] uppercase tracking-widest text-[#E5A024]">
               {activeSlide.location}
@@ -216,6 +254,7 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
           <>
             {state.phase === "LOBBY" && (
               <div className="riso-card rounded-xl border-2 border-[#E5A024]/50 bg-[#12213A] p-6 text-center">
+                <DeskStandbySvg className="mx-auto mb-3 h-auto w-full max-w-[280px]" />
                 <p className="font-serif text-lg font-bold text-[#E5A024]">Connected to Herod's Desk</p>
                 <p className="mt-2 text-xs text-[#DFCFAF]">
                   Watch the TV/Projector. Once everyone joins, the host will begin the briefing.
@@ -248,6 +287,7 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
                       <li>Sentry logged arrival at <strong>Hora III (Night)</strong>.</li>
                       <li>Double-folded Eastern diplomatic linen weighs <strong>12 drachmae</strong>.</li>
                     </ul>
+                    <Act1ShiftVisual card={1} />
                   </div>
                 )}
 
@@ -258,33 +298,51 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
                       <li>Foreign diplomatic dispatches use <strong>Crimson wax</strong>.</li>
                       <li>Authentic Eastern packets bear an <strong>8-pointed star (Star-8)</strong>.</li>
                     </ul>
+                    <Act1ShiftVisual card={2} />
                   </div>
                 )}
 
                 <div className="riso-card rounded-lg border-2 border-[#E5A024] bg-[#12213A] p-3">
-                  <label className="font-mono text-xs font-bold uppercase text-[#E5A024]">
+                  <p id="act1-dispatch-label" className="font-mono text-xs font-bold uppercase text-[#E5A024]">
                     Pin Authentic Dispatch (Compare with TV Envelopes)
-                  </label>
-                  <div className="mt-2 flex gap-2">
-                    <select
-                      value={act1Pick}
-                      onChange={(e) => setAct1Pick(e.target.value)}
-                      className="flex-1 rounded border border-[#E5A024]/50 bg-[#060D18] p-2 font-mono text-sm text-[#F4E7CE]"
-                    >
-                      <option value="">-- Select Dispatch ID --</option>
-                      {ACT1_DISPATCHES.map((d) => (
-                        <option key={d.id} value={d.id}>{d.id}</option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      disabled={!act1Pick}
-                      onClick={() => clientRef.current?.send({ type: "SUBMIT_ACT1", playerId, dispatchId: act1Pick })}
-                      className="rounded bg-[#B8282E] px-4 py-2 text-xs font-bold uppercase text-[#F4E7CE] disabled:opacity-40"
-                    >
-                      Pin
-                    </button>
+                  </p>
+                  <div role="group" aria-labelledby="act1-dispatch-label" className="mt-2 grid grid-cols-5 gap-1.5">
+                    {ACT1_DISPATCHES.map((d) => {
+                      const selected = act1Pick === d.id;
+                      return (
+                        <button
+                          key={d.id}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => {
+                            sfx.play("click");
+                            setAct1Pick(selected ? "" : d.id);
+                          }}
+                          className={`flex min-w-0 flex-col items-center gap-1 rounded border-2 px-0.5 py-1.5 transition ${
+                            selected
+                              ? "border-[#E5A024] bg-[#060D18] shadow-[2px_2px_0_#B8282E]"
+                              : "border-[#F4E7CE]/20 bg-[#0B1628] hover:border-[#E5A024]/60"
+                          }`}
+                        >
+                          <DispatchEnvelopeIcon selected={selected} className="h-6 w-9" />
+                          <span
+                            className={`font-mono text-[9px] font-bold tracking-tight ${selected ? "text-[#F7C65E]" : "text-[#DFCFAF]"}`}
+                          >
+                            {d.id}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
+                  <button
+                    type="button"
+                    disabled={!act1Pick}
+                    onClick={() => clientRef.current?.send({ type: "SUBMIT_ACT1", playerId, dispatchId: act1Pick })}
+                    className="mt-3 flex w-full items-center justify-center gap-1.5 rounded bg-[#B8282E] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-[#F4E7CE] disabled:opacity-40"
+                  >
+                    <UiActionIcon name="pinTack" className="h-4 w-4 shrink-0" />
+                    {act1Pick ? `Pin Selected Dispatch · ${act1Pick}` : "Pin Selected Dispatch"}
+                  </button>
                 </div>
               </div>
             )}
@@ -293,15 +351,19 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
               <div className="space-y-3">
                 {/* Soft-Lock Claim / Peek / Take Over Bar */}
                 <div className="flex items-center justify-between rounded-lg border border-[#E5A024]/40 bg-[#12213A] px-3 py-2 text-xs">
-                  <span>
-                    <strong className="text-[#E5A024]">Tray {activeTray}:</strong>{" "}
-                    {isOwner ? "You hold control" : isOpen ? "Open on desk" : `Peeking (${ownerName} holds control)`}
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <TrayEmblemIcon tray={activeTray} className="h-5 w-5 shrink-0" />
+                    <span>
+                      <strong className="text-[#E5A024]">Tray {activeTray}:</strong>{" "}
+                      {isOwner ? "You hold control" : isOpen ? "Open on desk" : `Peeking (${ownerName} holds control)`}
+                    </span>
+                    {!isOwner && !isOpen && <UiActionIcon name="peekEye" className="h-4 w-4 shrink-0 text-[#DFCFAF]" />}
                   </span>
                   {isOwner ? (
                     <button
                       type="button"
                       onClick={() => clientRef.current?.send({ type: "RELEASE_TRAY", playerId, tray: activeTray })}
-                      className="rounded border border-[#F4E7CE]/30 px-2.5 py-1 text-[11px] text-[#DFCFAF]"
+                      className="shrink-0 rounded border border-[#F4E7CE]/30 px-2.5 py-1 text-[11px] text-[#DFCFAF]"
                     >
                       Put Down
                     </button>
@@ -309,8 +371,9 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
                     <button
                       type="button"
                       onClick={() => clientRef.current?.send({ type: "CLAIM_TRAY", playerId, tray: activeTray })}
-                      className="rounded bg-[#E5A024] px-3 py-1 text-[11px] font-bold text-[#060D18]"
+                      className="inline-flex shrink-0 items-center gap-1 rounded bg-[#E5A024] px-3 py-1 text-[11px] font-bold text-[#060D18]"
                     >
+                      <UiActionIcon name="claimHand" className="h-3.5 w-3.5 shrink-0" />
                       {isOpen ? "Claim Tray" : "Take Over"}
                     </button>
                   )}
@@ -397,15 +460,20 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
                           : "border-[#F4E7CE]/25 bg-[#F4E7CE]/85 text-[#0B1628]/80"
                       }`}
                     >
-                      <div className="flex items-center justify-between font-serif font-bold text-[#B8282E]">
-                        <span>{c.title}</span>
-                        {isCurrent && (
-                          <span className="rounded bg-[#B8282E] px-1.5 py-0.5 font-mono text-[9px] text-[#F4E7CE]">
-                            ON TV
-                          </span>
-                        )}
+                      <div className="flex gap-3">
+                        <HistoricityMedallion index={idx} className="h-14 w-14 shrink-0" />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-start justify-between gap-2 font-serif font-bold text-[#B8282E]">
+                            <span>{c.title}</span>
+                            {isCurrent && (
+                              <span className="shrink-0 rounded bg-[#B8282E] px-1.5 py-0.5 font-mono text-[9px] text-[#F4E7CE]">
+                                ON TV
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-1">{c.history}</p>
+                        </div>
                       </div>
-                      <p className="mt-1">{c.history}</p>
                     </div>
                   );
                 })}

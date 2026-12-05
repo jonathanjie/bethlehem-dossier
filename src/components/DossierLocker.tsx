@@ -1,6 +1,7 @@
 import React from "react";
 import { CARAVAN_CHESTS, TRAY_META } from "../../shared/puzzleData";
 import type { RoomState, TrayId } from "../../shared/types";
+import { GiftChestIcon, TrayEmblemIcon } from "./art/PhoneAssets";
 
 interface Props {
   state: RoomState;
@@ -10,9 +11,6 @@ interface Props {
 
 export const DossierLocker: React.FC<Props> = ({ state, open, onClose }) => {
   if (!open) return null;
-
-  const goldTotal = CARAVAN_CHESTS.filter((c) => c.category === "Gold").reduce((a, b) => a + b.net, 0);
-  const myrrhTotal = CARAVAN_CHESTS.filter((c) => c.category === "Myrrh").reduce((a, b) => a + b.net, 0);
 
   return (
     <div className="fixed inset-0 z-40 flex flex-col justify-end bg-[#060D18]/80 backdrop-blur-sm">
@@ -40,7 +38,10 @@ export const DossierLocker: React.FC<Props> = ({ state, open, onClose }) => {
             return (
               <div key={t} className="rounded-lg border border-[#E5A024]/40 bg-[#12213A] p-2.5">
                 <div className="flex items-center justify-between font-mono text-[10px] font-bold uppercase text-[#E5A024]">
-                  <span>{TRAY_META[t].shape} Tray {t}</span>
+                  <span className="flex items-center gap-1.5">
+                    <TrayEmblemIcon tray={t} className="h-5 w-5 shrink-0" />
+                    Tray {t}
+                  </span>
                   <span className="text-[#F4E7CE]">{pin?.code ?? TRAY_META[t].expectedCode}</span>
                 </div>
                 <div className="mt-1 text-[11px] text-[#DFCFAF]">
@@ -66,25 +67,30 @@ export const DossierLocker: React.FC<Props> = ({ state, open, onClose }) => {
               return (
                 <div
                   key={c.id}
-                  className={`flex items-center justify-between rounded px-2 py-1 ${
+                  className={`flex items-center gap-2 rounded px-2 py-1 ${
                     compromised ? "border border-[#B8282E] bg-[#7E191E]/35" : "bg-[#060D18]/70"
                   }`}
                 >
-                  <div>
-                    <span className="font-mono font-bold text-[#E5A024]">{c.id}</span>{" "}
-                    <span className="text-[#F4E7CE]">· {c.gift}</span>
-                  </div>
-                  <div className="font-mono text-[11px]">
-                    <span className="text-[#E5A024]">Net {c.net}m</span>{" "}
-                    <span className="text-[#DFCFAF]">· Gross {c.gross}m (Tare {tare}m)</span>{" "}
-                    <span className="font-bold text-[#F4E7CE]">[{c.seal}]</span>
+                  <GiftChestIcon category={c.category} className="h-7 w-7 shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="truncate">
+                        <span className="font-mono font-bold text-[#E5A024]">{c.id}</span>{" "}
+                        <span className="text-[#F4E7CE]">· {c.gift}</span>
+                      </span>
+                      <span className="shrink-0 font-mono text-[11px] font-bold text-[#F4E7CE]">[{c.seal}]</span>
+                    </div>
+                    <div className="font-mono text-[11px]">
+                      <span className="text-[#E5A024]">Net {c.net}m</span>{" "}
+                      <span className="text-[#DFCFAF]">· Gross {c.gross}m (Tare {tare}m)</span>
+                    </div>
                   </div>
                 </div>
               );
             })}
           </div>
           <p className="mt-2 text-[11px] text-[#DFCFAF]">
-            Note: Gold chests total {goldTotal}m Net; Myrrh chests total {myrrhTotal}m Net; CHEST-5 carries compromised seal F-13.
+            Note: CHEST-5 carries compromised seal F-13. Add up the Net weights for each gift type yourself.
           </p>
         </div>
 

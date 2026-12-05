@@ -16,18 +16,18 @@ const CRIMSON_DARK = "#7E191E";
 
 type Point = [number, number];
 
-function polar(cx: number, cy: number, radius: number, deg: number): Point {
+export function polar(cx: number, cy: number, radius: number, deg: number): Point {
   const rad = ((deg - 90) * Math.PI) / 180;
   return [cx + radius * Math.cos(rad), cy + radius * Math.sin(rad)];
 }
 
-const toPoints = (pts: Point[]) => pts.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(" ");
+export const toPoints = (pts: Point[]) => pts.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(" ");
 
 /**
  * Bevelled star: each ray is split down its spine into a bright half and a
  * shaded half, which gives the flat star a cut-metal look.
  */
-function starFacets(cx: number, cy: number, rays: number, outer: number, inner: number) {
+export function starFacets(cx: number, cy: number, rays: number, outer: number, inner: number) {
   const step = 360 / rays;
   return Array.from({ length: rays }, (_, i) => {
     const tipDeg = i * step;
@@ -39,7 +39,7 @@ function starFacets(cx: number, cy: number, rays: number, outer: number, inner: 
   });
 }
 
-function starOutline(cx: number, cy: number, rays: number, outer: number, inner: number) {
+export function starOutline(cx: number, cy: number, rays: number, outer: number, inner: number) {
   const step = 360 / rays;
   const pts: Point[] = [];
   for (let i = 0; i < rays; i += 1) {

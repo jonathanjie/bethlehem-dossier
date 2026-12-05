@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { HostBoard } from "./components/HostBoard";
 import { MobilePlay } from "./components/MobilePlay";
 import { WarRoomBackdrop } from "./components/art/WarRoomBackdrop";
+import { ArchiveCrestSvg, UiActionIcon } from "./components/art/PhoneAssets";
 
 function getInitialRoute(): { mode: "home" | "host" | "play"; room: string } {
   const params = new URLSearchParams(window.location.search);
@@ -26,6 +27,7 @@ export const App: React.FC = () => {
       <div className="riso-grain pointer-events-none fixed inset-0" />
 
       <div className="relative z-10 flex flex-col items-center">
+        <ArchiveCrestSvg className="mb-4 h-28 w-28 drop-shadow-[0_6px_0_#060D18]" />
         <span className="border border-[#E5A024] bg-[#060D18] px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-[0.25em] text-[#E5A024]">
           Two-Screen Espionage Tabletop · 4 BC
         </span>
@@ -52,8 +54,9 @@ export const App: React.FC = () => {
               window.history.pushState({}, "", `/host?room=${roomCode}`);
               setMode("host");
             }}
-            className="w-full rounded-lg bg-[#B8282E] py-3 text-sm font-bold uppercase tracking-wider text-[#F4E7CE] hover:bg-[#9E1F25]"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#B8282E] py-3 text-sm font-bold uppercase tracking-wider text-[#F4E7CE] hover:bg-[#9E1F25]"
           >
+            <UiActionIcon name="dossier" className="h-5 w-5 shrink-0" />
             Open Projector Board (/host)
           </button>
           <button
@@ -61,8 +64,9 @@ export const App: React.FC = () => {
               window.history.pushState({}, "", `/play?room=${roomCode}`);
               setMode("play");
             }}
-            className="w-full rounded-lg border-2 border-[#E5A024] bg-[#0B1628] py-3 text-sm font-bold uppercase tracking-wider text-[#E5A024] hover:bg-[#E5A024] hover:text-[#060D18]"
+            className="flex w-full items-center justify-center gap-2 rounded-lg border-2 border-[#E5A024] bg-[#0B1628] py-3 text-sm font-bold uppercase tracking-wider text-[#E5A024] hover:bg-[#E5A024] hover:text-[#060D18]"
           >
+            <UiActionIcon name="claimHand" className="h-5 w-5 shrink-0" />
             Join on Mobile (/play)
           </button>
         </div>

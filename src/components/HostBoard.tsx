@@ -16,6 +16,7 @@ import { ComicSlideshow } from "./ComicSlideshow";
 import { WarRoomBackdrop } from "./art/WarRoomBackdrop";
 import { JudeaEscapeMapSvg } from "./art/JudeaEscapeMapSvg";
 import { DispatchGlyphIcon } from "./art/RisoIcons";
+import { HistoricityMedallion, TrayEmblemIcon, UiActionIcon } from "./art/PhoneAssets";
 import { sfx } from "../lib/sfx";
 
 interface Props {
@@ -149,9 +150,10 @@ export const HostBoard: React.FC<Props> = ({ roomCode }) => {
           )}
           <button
             onClick={toggleMute}
-            className="rounded border border-[#F4E7CE]/30 bg-[#12213A] px-3 py-1.5 text-xs font-bold text-[#F4E7CE] hover:border-[#E5A024]"
+            className="inline-flex items-center gap-1.5 rounded border border-[#F4E7CE]/30 bg-[#12213A] px-3 py-1.5 text-xs font-bold text-[#F4E7CE] hover:border-[#E5A024]"
             title="Toggle Sound Effects"
           >
+            <UiActionIcon name={muted ? "audioOff" : "audioOn"} className="h-4 w-4 shrink-0" />
             {muted ? "Muted" : "Audio On"}
           </button>
           <button
@@ -345,10 +347,12 @@ export const HostBoard: React.FC<Props> = ({ roomCode }) => {
                         }`}
                       >
                         <div className="flex items-center justify-between">
-                          <span className="font-serif text-xl font-bold">
-                            {meta.shape} Tray {tid} · {meta.name}
+                          <span className="flex items-center gap-2.5 font-serif text-xl font-bold">
+                            <TrayEmblemIcon tray={tid} className="h-8 w-8 shrink-0" />
+                            Tray {tid} · {meta.name}
                           </span>
-                          <span className="rounded bg-[#060D18] px-2.5 py-1 font-mono text-xs font-bold text-[#E5A024]">
+                          <span className="inline-flex shrink-0 items-center gap-1.5 rounded bg-[#060D18] px-2.5 py-1 font-mono text-xs font-bold text-[#E5A024]">
+                            {pin && <UiActionIcon name="verifiedStamp" className="h-4 w-4 shrink-0" />}
                             {pin ? "VERIFIED" : ownerName ? `Held by ${ownerName}` : "OPEN ON DESK"}
                           </span>
                         </div>
@@ -489,7 +493,10 @@ export const HostBoard: React.FC<Props> = ({ roomCode }) => {
                   </div>
                 </div>
                 <div className="riso-card rounded-2xl border-2 border-[#060D18] bg-[#F4E7CE] p-8 text-[#0B1628]">
-                  <h3 className="font-serif text-2xl font-bold text-[#B8282E]">{HISTORICITY_CARDS[cardIdx].title}</h3>
+                  <div className="flex items-center gap-5">
+                    <HistoricityMedallion index={cardIdx} className="h-20 w-20 shrink-0" />
+                    <h3 className="font-serif text-2xl font-bold text-[#B8282E]">{HISTORICITY_CARDS[cardIdx].title}</h3>
+                  </div>
                   <div className="mt-5 space-y-4 text-lg">
                     <p><strong>Popular Christmas Myth:</strong> {HISTORICITY_CARDS[cardIdx].myth}</p>
                     <p><strong>1st-Century History:</strong> {HISTORICITY_CARDS[cardIdx].history}</p>

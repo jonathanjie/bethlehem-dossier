@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { CARAVAN_CHESTS } from "../../../shared/puzzleData";
 import { sfx } from "../../lib/sfx";
+import { GiftChestIcon } from "../art/PhoneAssets";
 
 interface Props {
   readOnly: boolean;
@@ -69,6 +70,9 @@ const ARM_LENGTH = 92;
 const HANG_DEPTH = 46;
 const SPRING_EASE = "cubic-bezier(0.34, 1.56, 0.64, 1)";
 const SCALE_MOTION = `transform 420ms ${SPRING_EASE}`;
+
+/** Counterweight steps in minas. Players add and remove weights until the beam levels. */
+const COUNTERWEIGHT_STEPS = [-5, -1, 1, 2, 5, 10];
 
 const INDEX_TICKS = [-30, -20, -10, 0, 10, 20, 30].map((deg) => {
   const rad = ((deg - 90) * Math.PI) / 180;
@@ -288,11 +292,16 @@ export const TrayD: React.FC<Props> = ({ readOnly, solved, guidedMode, onPin }) 
                     : "border-[#F4E7CE]/20 bg-[#0B1628] text-[#DFCFAF]"
                 }`}
               >
-                <div className="flex justify-between font-mono font-bold">
-                  <span>{c.id}</span>
-                  <span className="text-[#E5A024]">{c.seal}</span>
+                <div className="flex items-center gap-1.5">
+                  <GiftChestIcon category={c.category} className="h-8 w-8 shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex justify-between font-mono font-bold">
+                      <span>{c.id}</span>
+                      <span className="text-[#E5A024]">{c.seal}</span>
+                    </div>
+                    <div className="truncate text-[11px] text-[#F4E7CE]">{c.gift}</div>
+                  </div>
                 </div>
-                <div className="text-[11px] text-[#F4E7CE]">{c.gift}</div>
                 <div className="mt-0.5 font-mono text-[10px]">
                   Net: {c.net}m ·{" "}
                   {knownGross !== undefined ? (
@@ -338,14 +347,19 @@ export const TrayD: React.FC<Props> = ({ readOnly, solved, guidedMode, onPin }) 
 
             {!readOnly && (
               <div className="mt-1 flex flex-wrap justify-center gap-1.5">
-                {[10, 5, 2, 1].map((w) => (
+                {COUNTERWEIGHT_STEPS.map((w) => (
                   <button
                     key={w}
                     type="button"
+                    disabled={w < 0 && counterWeight === 0}
                     onClick={() => applyCounter(counterWeight + w)}
-                    className="rounded border border-[#E5A024]/50 bg-[#12213A] px-2.5 py-1 font-mono text-xs font-bold text-[#F4E7CE] hover:border-[#E5A024]"
+                    className={`rounded border px-2.5 py-1 font-mono text-xs font-bold hover:border-[#E5A024] disabled:opacity-40 ${
+                      w < 0
+                        ? "border-[#B8282E]/70 bg-[#0B1628] text-[#DFCFAF]"
+                        : "border-[#E5A024]/50 bg-[#12213A] text-[#F4E7CE]"
+                    }`}
                   >
-                    +{w}m
+                    {w < 0 ? `−${Math.abs(w)}m` : `+${w}m`}
                   </button>
                 ))}
                 <button
@@ -354,13 +368,6 @@ export const TrayD: React.FC<Props> = ({ readOnly, solved, guidedMode, onPin }) 
                   className="rounded border border-[#F4E7CE]/30 bg-[#0B1628] px-2.5 py-1 text-xs font-bold text-[#DFCFAF]"
                 >
                   Clear
-                </button>
-                <button
-                  type="button"
-                  onClick={() => applyCounter(activeChest.gross)}
-                  className="rounded bg-[#E5A024] px-2.5 py-1 text-xs font-bold text-[#060D18] hover:bg-[#F7C65E]"
-                >
-                  Balance
                 </button>
               </div>
             )}
@@ -387,7 +394,7 @@ export const TrayD: React.FC<Props> = ({ readOnly, solved, guidedMode, onPin }) 
             <select
               value={selectedSeal}
               onChange={(e) => setSelectedSeal(e.target.value)}
-              className="flex-1 rounded border border-[#E5A024]/50 bg-[#060D18] px-3 py-2 font-mono text-sm text-[#F4E7CE]"
+              className="min-w-0 flex-1 rounded border border-[#E5A024]/50 bg-[#060D18] px-3 py-2 font-mono text-sm text-[#F4E7CE]"
             >
               <option value="">-- Select Escort Seal --</option>
               {CARAVAN_CHESTS.map((c) => (

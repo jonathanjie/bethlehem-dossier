@@ -1,14 +1,6 @@
 import PartySocket from "partysocket";
-import type { ClientMessage, RoomState, ServerMessage, TrayId } from "../../shared/types";
-import { SCRIPTS, TRAY_META } from "../../shared/puzzleData";
-import {
-  validateAct1,
-  validateEscapePath,
-  validateGiftSeal,
-  validateMagiReroute,
-  validateTrayPin,
-  validateTwist
-} from "../../shared/validation";
+import { createInitialState, reduceRoomMessage } from "../../shared/gameEngine";
+import type { ClientMessage, RoomState, ServerMessage } from "../../shared/types";
 
 const PARTYKIT_HOST = import.meta.env.VITE_PARTYKIT_HOST as string | undefined;
 
@@ -23,31 +15,7 @@ export function getOrCreatePlayerId(): string {
 }
 
 export function createInitialLocalState(roomCode: string): RoomState {
-  return {
-    roomCode: roomCode.toUpperCase(),
-    phase: "LOBBY",
-    paused: false,
-    timerEndsAt: null,
-    remainingMsWhenPaused: 55 * 60 * 1000,
-    players: {},
-    trayOwners: { A: null, B: null, C: null, D: null },
-    act1Solved: false,
-    act1PinnedBy: null,
-    pinnedFindings: {},
-    twistDecoded: false,
-    escapeState: {
-      magiRerouted: false,
-      magiCode: null,
-      pathLocked: false,
-      pathNodes: ["N0"],
-      giftSealLocked: false,
-      giftSealCode: null,
-      fogActive: false
-    },
-    hintsUsedCount: 0,
-    lastCaption: "Waiting for analysts to join Herod's Intelligence Desk...",
-    projectedBearingDeg: null
-  };
+  return createInitialState(roomCode);
 }
 
 /**
@@ -93,7 +61,6 @@ export class RoomClient {
           this.processLocalMessage(data.msg as ClientMessage);
         }
       };
-      // Hydrate initial local state
       const saved = this.loadLocalState();
       this.onState(saved);
     }
@@ -107,9 +74,15 @@ export class RoomClient {
     const raw = localStorage.getItem(this.storageKey());
     if (raw) {
       try {
-        return JSON.parse(raw) as RoomState;
+        const parsed = JSON.parse(raw) as RoomState;
+        const base = createInitialLocalState(this.roomCode);
+        return {
+          ...base,
+          ...parsed,
+          escapeState: { ...base.escapeState, ...(parsed.escapeState ?? {}) }
+        };
       } catch {
-        // ignore
+        // ignore corrupt state
       }
     }
     const init = createInitialLocalState(this.roomCode);
@@ -140,170 +113,11 @@ export class RoomClient {
   }
 
   private processLocalMessage(msg: ClientMessage) {
-    const state = this.loadLocalState();
-    if (msg.type === "JOIN_ROOM") {
-      if (msg.role === "player") {
-        state.players[msg.playerId] = { id: msg.playerId, name: msg.name || "Analyst", connected: true, joinedAt: Date.now() };
-      }
-      this.saveAndBroadcastLocal(state);
-      return;
-    }
-    if (msg.type === "CLAIM_TRAY") {
-      state.trayOwners[msg.tray] = msg.playerId;
-      this.saveAndBroadcastLocal(state);
-      return;
-    }
-    if (msg.type === "RELEASE_TRAY") {
-      if (state.trayOwners[msg.tray] === msg.playerId) state.trayOwners[msg.tray] = null;
-      this.saveAndBroadcastLocal(state);
-      return;
-    }
-    if (msg.type === "PROJECT_BEARING") {
-      state.projectedBearingDeg = msg.bearingDeg;
-      this.saveAndBroadcastLocal(state);
-      return;
-    }
-    if (msg.type === "LOG_HINT_USED") {
-      state.hintsUsedCount += 1;
-      this.saveAndBroadcastLocal(state);
-      return;
-    }
-    if (msg.type === "SUBMIT_ACT1") {
-      const res = validateAct1(msg.dispatchId);
-      if (res.ok) {
-        state.act1Solved = true;
-        state.act1PinnedBy = state.players[msg.playerId]?.name ?? "Analyst";
-        state.phase = "ACT_2_DOSSIER";
-        state.lastCaption = "DISP-53 verified! Four dossier trays unlocked on Herod's Desk.";
-        this.saveAndBroadcastLocal(state);
-      }
-      this.emitLocalFeedback(msg.playerId, res.ok, res.message);
-      return;
-    }
-    if (msg.type === "PIN_FINDING") {
-      const res = validateTrayPin(msg.tray, msg.code);
-      if (res.ok) {
-        const name = state.players[msg.playerId]?.name ?? "Analyst";
-        state.pinnedFindings[msg.tray] = {
-          tray: msg.tray,
-          code: msg.code.trim().toUpperCase(),
-          label: res.label!,
-          pinnedBy: name,
-          pinnedAt: Date.now()
-        };
-        state.lastCaption = `${name} pinned Tray ${msg.tray}: ${res.label}`;
-        if ((["A", "B", "C", "D"] as TrayId[]).every((t) => Boolean(state.pinnedFindings[t]))) {
-          state.phase = "TWIST_CIPHER";
-          state.lastCaption = "All 4 findings pinned! Herod's Brass Cipher Box has unlocked.";
-        }
-        this.saveAndBroadcastLocal(state);
-      }
-      this.emitLocalFeedback(msg.playerId, res.ok, res.message);
-      return;
-    }
-    if (msg.type === "SUBMIT_TWIST") {
-      const res = validateTwist(msg.phrase);
-      if (res.ok) {
-        state.twistDecoded = true;
-        state.phase = "ACT_3_ESCAPE_MAP";
-        state.lastCaption = SCRIPTS.act3Briefing;
-        this.saveAndBroadcastLocal(state);
-      }
-      this.emitLocalFeedback(msg.playerId, res.ok, res.message);
-      return;
-    }
-    if (msg.type === "SUBMIT_MAGI") {
-      const res = validateMagiReroute(msg.road, msg.signal);
-      if (res.ok) {
-        state.escapeState.magiRerouted = true;
-        state.escapeState.magiCode = `${msg.road.toUpperCase()} / ${msg.signal.toUpperCase()}`;
-        state.lastCaption = res.message;
-        if (state.escapeState.pathLocked && state.escapeState.giftSealLocked) {
-          state.phase = "DEBRIEF_HISTORICITY";
-          state.lastCaption = SCRIPTS.closingVictory;
-        }
-        this.saveAndBroadcastLocal(state);
-      }
-      this.emitLocalFeedback(msg.playerId, res.ok, res.message);
-      return;
-    }
-    if (msg.type === "SUBMIT_ESCAPE_PATH") {
-      const res = validateEscapePath(msg.pathNodes, state.escapeState.fogActive);
-      if (res.ok) {
-        state.escapeState.pathLocked = true;
-        state.escapeState.pathNodes = msg.pathNodes;
-        state.lastCaption = res.message;
-        if (state.escapeState.magiRerouted && state.escapeState.giftSealLocked) {
-          state.phase = "DEBRIEF_HISTORICITY";
-          state.lastCaption = SCRIPTS.closingVictory;
-        }
-        this.saveAndBroadcastLocal(state);
-      }
-      this.emitLocalFeedback(msg.playerId, res.ok, res.message);
-      return;
-    }
-    if (msg.type === "SUBMIT_GIFT_SEAL") {
-      const res = validateGiftSeal(msg.gold, msg.frankincense, msg.myrrh);
-      if (res.ok) {
-        state.escapeState.giftSealLocked = true;
-        state.escapeState.giftSealCode = `${msg.gold}-${msg.frankincense}-${msg.myrrh}`;
-        state.lastCaption = res.message;
-        if (state.escapeState.magiRerouted && state.escapeState.pathLocked) {
-          state.phase = "DEBRIEF_HISTORICITY";
-          state.lastCaption = SCRIPTS.closingVictory;
-        }
-        this.saveAndBroadcastLocal(state);
-      }
-      this.emitLocalFeedback(msg.playerId, res.ok, res.message);
-      return;
-    }
-    if (msg.type === "HOST_COMMAND") {
-      if (msg.action === "START_GAME") {
-        state.phase = "ACT_1_ONBOARDING";
-        state.timerEndsAt = Date.now() + 55 * 60 * 1000;
-        state.lastCaption = SCRIPTS.act1Opening;
-      } else if (msg.action === "TOGGLE_PAUSE") {
-        if (!state.paused && state.timerEndsAt) {
-          state.remainingMsWhenPaused = Math.max(0, state.timerEndsAt - Date.now());
-          state.timerEndsAt = null;
-          state.paused = true;
-        } else {
-          state.timerEndsAt = Date.now() + state.remainingMsWhenPaused;
-          state.paused = false;
-        }
-      } else if (msg.action === "ADJUST_TIMER_PLUS5") {
-        if (state.timerEndsAt) state.timerEndsAt += 300000;
-        else state.remainingMsWhenPaused += 300000;
-      } else if (msg.action === "ADJUST_TIMER_MINUS5") {
-        if (state.timerEndsAt) state.timerEndsAt = Math.max(Date.now(), state.timerEndsAt - 300000);
-        else state.remainingMsWhenPaused = Math.max(0, state.remainingMsWhenPaused - 300000);
-      } else if (msg.action === "COURIER_BURST_IN") {
-        (["A", "B", "C", "D"] as TrayId[]).forEach((t) => {
-          if (!state.pinnedFindings[t]) {
-            state.pinnedFindings[t] = {
-              tray: t,
-              code: TRAY_META[t].expectedCode,
-              label: TRAY_META[t].pinnedLabel,
-              pinnedBy: "Courier Dispatch",
-              pinnedAt: Date.now()
-            };
-          }
-        });
-        state.phase = "TWIST_CIPHER";
-        state.lastCaption = "Emergency Courier Burst-In: remaining dossier files seized!";
-      } else if (msg.action === "TOGGLE_FOG") {
-        state.escapeState.fogActive = !state.escapeState.fogActive;
-      } else if (msg.action === "ADVANCE_PHASE") {
-        const order: RoomState["phase"][] = [
-          "LOBBY", "ACT_1_ONBOARDING", "ACT_2_DOSSIER", "TWIST_CIPHER", "ACT_3_ESCAPE_MAP", "DEBRIEF_HISTORICITY"
-        ];
-        const i = order.indexOf(state.phase);
-        if (i < order.length - 1) state.phase = order[i + 1];
-      } else if (msg.action === "RESET_ROOM") {
-        this.saveAndBroadcastLocal(createInitialLocalState(this.roomCode));
-        return;
-      }
-      this.saveAndBroadcastLocal(state);
+    const current = this.loadLocalState();
+    const res = reduceRoomMessage(current, msg, Date.now());
+    this.saveAndBroadcastLocal(res.state);
+    if (res.feedback) {
+      this.emitLocalFeedback(res.feedback.playerId, res.feedback.ok, res.feedback.message);
     }
   }
 

@@ -1,4 +1,4 @@
-import type { TrayId } from "./types";
+import type { StoryDeckId, TrayId } from "./types";
 
 export const SCRIPTS = {
   act1Opening:
@@ -9,6 +9,82 @@ export const SCRIPTS = {
     "If you're still working for the palace, burn this. If you've read what's under that red wax, listen closely: Malchus's men march at dawn. Warn the Eastern scholars to take another road, and chart the carpenter's family safely onto the Egypt road.",
   closingVictory:
     "They slipped past the south watch an hour before the torches came up the hill. The soldiers searched the guest room and found an empty house. Whatever that boy is, Herod didn't catch him. Tonight, the road to Egypt is dark—and clear."
+};
+
+export interface StorySlide {
+  title: string;
+  location: string;
+  image: string;
+  caption: string;
+}
+
+export const STORY_DECKS: Record<StoryDeckId, StorySlide[]> = {
+  INTRO: [
+    {
+      title: "The Eastern Riders",
+      location: "JERUSALEM · FISH GATE · PRE-DAWN, 4 BC",
+      image: "/assets/comic-01-eastern-riders.png",
+      caption:
+        "Parthian scholar-astronomers ride through the Fish Gate under a fierce pre-dawn star, asking one explosive question: 'Where is the one born King of the Jews?'"
+    },
+    {
+      title: "Herod's Intelligence Desk",
+      location: "HEROD'S PALACE · WAR ROOM · 4 BC",
+      image: "/assets/comic-02-herods-desk.png",
+      caption:
+        "Desks cleared. Doors barred. King Herod orders his junior analysts to verify the envoy dispatch, locate the village, and log the household—claiming he wishes to go and pay homage."
+    }
+  ],
+  ACT2_DISCOVERY: [
+    {
+      title: "A King in a Stone Trough",
+      location: "BETHLEHEM · ZONE S LOWER TERRACE",
+      image: "/assets/comic-03-kataluma-night.png",
+      caption:
+        "Not a palace rebel or noble heir. Four ledgers converge on a humble Galilean carpenter's newborn resting in a limestone feeding trough—announced first to night-shift shepherds."
+    }
+  ],
+  TWIST_REVEAL: [
+    {
+      title: "Crown Security Order #9",
+      location: "INTERCEPTED ANNEX · SEIZE CHILD AT DAWN",
+      image: "/assets/comic-04-twist-red-seal.png",
+      caption:
+        "Herod never meant to worship. Cancel the royal escort: Malchus's garrison marches at first light to seal Bethlehem and eliminate every male child aged two and under."
+    },
+    {
+      title: "The Midnight Defection",
+      location: "PALACE ARCHIVE · HOURS BEFORE DAWN",
+      image: "/assets/comic-05-defection.png",
+      caption:
+        "You sweep the dossier into your satchel and unhood the signal lantern. Tonight you defect—reroute the Eastern scholars away from Jerusalem and guide the family onto the Egypt road."
+    }
+  ],
+  MAGI_SAVED: [
+    {
+      title: "Beacon on the Tekoa Ridge",
+      location: "JUDEAN WILDERNESS · AZIMUTH 105°",
+      image: "/assets/comic-06-magi-beacon.png",
+      caption:
+        "Amber fire flares from Ridge Beacon B-31. Reading your warning signal, the Parthian caravan turns onto the eastern desert pass—leaving Herod's patrols watching empty highways."
+    }
+  ],
+  ESCAPE_VICTORY: [
+    {
+      title: "Shadows in Wadi Besor",
+      location: "SOUTHERN JUDEA · HORA XI",
+      image: "/assets/comic-07-flight-to-egypt.png",
+      caption:
+        "Under silver moonlight, the carpenter leads the grey donkey down the shadowed canyon floor while Malchus's patrol torches sweep the ridge high above—missing them completely."
+    },
+    {
+      title: "The Open Road to Egypt",
+      location: "BROOK OF EGYPT · FIRST LIGHT",
+      image: "/assets/comic-08-dawn-egypt.png",
+      caption:
+        "An hour before soldiers search the empty guest room in Bethlehem, the family crosses the desert border into Egypt—funded for exile by gold, frankincense, and myrrh."
+    }
+  ]
 };
 
 export const ACT1_DISPATCHES = [
@@ -79,7 +155,7 @@ export const TRAY_META: Record<
     pinnedLabel: "Seal F-13 · CHEST-5 (Frankincense, +2m)",
     hints: [
       "Pair Tray D's Caravan Gift Manifest & Intercepted Memo with Tray C's Gate-Guard Customs Tare Note.",
-      "Weigh each chest to find Tare (Gross − Net). Empty Gold chests weigh 6 minas; empty non-Gold cedar chests weigh 4 minas.",
+      "Weigh each chest on the balance scale to find Gross and Tare (Gross − Net). Empty Gold chests weigh 6 minas; empty non-Gold cedar chests weigh 4 minas.",
       "CHEST-1 & CHEST-4 are Gold (6m is normal). CHEST-5 is Frankincense with 19 − 13 = 6m (+2m lead plate). Pin F-13."
     ]
   }
@@ -167,20 +243,33 @@ export interface EscapeNode {
   y: number;
   next: string[];
   band?: string;
+  patrolledHoras: string[];
   patrolNote: string;
 }
 
 export const ESCAPE_NODES: EscapeNode[] = [
-  { id: "N0", name: "Bethlehem (Zone S)", layer: 0, hora: "Hora VIII", x: 90, y: 180, next: ["N1", "N2", "N3"], patrolNote: "Departure on shepherd warning" },
-  { id: "N1", name: "Hebron High Road", layer: 1, hora: "Hora IX", x: 250, y: 70, next: ["N4", "N6"], band: "F-01–F-25", patrolNote: "Folio Band F-01–F-25" },
-  { id: "N2", name: "Halhul Ridge", layer: 1, hora: "Hora IX", x: 250, y: 180, next: ["N4", "N5"], band: "F-26–F-40", patrolNote: "Folio Band F-26–F-40" },
-  { id: "N3", name: "Adullam Valley", layer: 1, hora: "Hora IX", x: 250, y: 290, next: ["N5", "N6"], band: "F-41–F-60", patrolNote: "Band F-41–F-60 · Clear IX (Patrolled X)" },
-  { id: "N4", name: "Lachish Cistern", layer: 2, hora: "Hora X", x: 430, y: 70, next: ["N7", "N8"], patrolNote: "Patrolled at Hora X" },
-  { id: "N5", name: "Marisa Caves", layer: 2, hora: "Hora X", x: 430, y: 180, next: ["N7", "N8"], patrolNote: "Clear at Hora X (Patrolled XI)" },
-  { id: "N6", name: "Beersheba Well", layer: 2, hora: "Hora X", x: 430, y: 290, next: ["N8"], patrolNote: "Patrolled at Hora X" },
-  { id: "N7", name: "Gaza Coastal Road", layer: 3, hora: "Hora XI", x: 610, y: 115, next: ["N9"], patrolNote: "Patrolled at Hora XI" },
-  { id: "N8", name: "Wadi Besor Track", layer: 3, hora: "Hora XI", x: 610, y: 250, next: ["N9"], patrolNote: "Clear at Hora XI (Patrolled X)" },
-  { id: "N9", name: "Brook of Egypt", layer: 4, hora: "Hora XII", x: 780, y: 180, next: [], patrolNote: "Border open through Dawn (Hora XII)" }
+  { id: "N0", name: "Bethlehem (Zone S)", layer: 0, hora: "Hora VIII", x: 90, y: 180, next: ["N1", "N2", "N3"], patrolledHoras: [], patrolNote: "Departure point" },
+  { id: "N1", name: "Hebron High Road", layer: 1, hora: "Hora IX", x: 255, y: 72, next: ["N4", "N6"], band: "F-01–F-25", patrolledHoras: ["Hora IX"], patrolNote: "Folio Band F-01–F-25" },
+  { id: "N2", name: "Halhul Ridge", layer: 1, hora: "Hora IX", x: 255, y: 180, next: ["N4", "N5"], band: "F-26–F-40", patrolledHoras: ["Hora IX"], patrolNote: "Folio Band F-26–F-40" },
+  { id: "N3", name: "Adullam Valley", layer: 1, hora: "Hora IX", x: 255, y: 288, next: ["N5", "N6"], band: "F-41–F-60", patrolledHoras: ["Hora X"], patrolNote: "Folio Band F-41–F-60" },
+  { id: "N4", name: "Lachish Cistern", layer: 2, hora: "Hora X", x: 435, y: 72, next: ["N7", "N8"], patrolledHoras: ["Hora X"], patrolNote: "Cistern Garrison" },
+  { id: "N5", name: "Marisa Caves", layer: 2, hora: "Hora X", x: 435, y: 180, next: ["N7", "N8"], patrolledHoras: ["Hora XI"], patrolNote: "Limestone Caves" },
+  { id: "N6", name: "Beersheba Well", layer: 2, hora: "Hora X", x: 435, y: 288, next: ["N8"], patrolledHoras: ["Hora X"], patrolNote: "Well Checkpoint" },
+  { id: "N7", name: "Gaza Coastal Road", layer: 3, hora: "Hora XI", x: 615, y: 112, next: ["N9"], patrolledHoras: ["Hora XI"], patrolNote: "Coastal Watch" },
+  { id: "N8", name: "Wadi Besor Track", layer: 3, hora: "Hora XI", x: 615, y: 252, next: ["N9"], patrolledHoras: ["Hora X"], patrolNote: "Dry Canyon Track" },
+  { id: "N9", name: "Brook of Egypt", layer: 4, hora: "Hora XII", x: 775, y: 180, next: [], patrolledHoras: [], patrolNote: "Border Gate (Open till Dawn)" }
+];
+
+export const PATROL_SCHEDULE = [
+  { nodeId: "N1", location: "Hebron High Road", patrolHours: "Hora IX", note: "Requires Folio F-01–F-25" },
+  { nodeId: "N2", location: "Halhul Ridge", patrolHours: "Hora IX", note: "Requires Folio F-26–F-40" },
+  { nodeId: "N3", location: "Adullam Valley", patrolHours: "Hora X", note: "Requires Folio F-41–F-60" },
+  { nodeId: "N4", location: "Lachish Cistern", patrolHours: "Hora X", note: "Heavy Garrison" },
+  { nodeId: "N5", location: "Marisa Caves", patrolHours: "Hora XI", note: "Sweep starts late" },
+  { nodeId: "N6", location: "Beersheba Well", patrolHours: "Hora X", note: "Caravan sentry" },
+  { nodeId: "N7", location: "Gaza Coastal Road", patrolHours: "Hora XI", note: "Mounted watch" },
+  { nodeId: "N8", location: "Wadi Besor Track", patrolHours: "Hora X", note: "Swept early, abandoned at XI" },
+  { nodeId: "N9", location: "Brook of Egypt", patrolHours: "None before Dawn", note: "Safe crossing at Hora XII" }
 ];
 
 export const HISTORICITY_CARDS = [

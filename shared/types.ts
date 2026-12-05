@@ -8,11 +8,25 @@ export type RoomPhase =
   | "ACT_3_ESCAPE_MAP"
   | "DEBRIEF_HISTORICITY";
 
+export type StoryDeckId =
+  | "INTRO"
+  | "ACT2_DISCOVERY"
+  | "TWIST_REVEAL"
+  | "MAGI_SAVED"
+  | "ESCAPE_VICTORY";
+
+export interface StorySlideState {
+  deckId: StoryDeckId;
+  index: number;
+  resumePhase: RoomPhase;
+}
+
 export interface PlayerInfo {
   id: string;
   name: string;
   connected: boolean;
   joinedAt: number;
+  seatIndex: number;
 }
 
 export interface PinnedFinding {
@@ -28,6 +42,7 @@ export interface EscapeState {
   magiCode: string | null;
   pathLocked: boolean;
   pathNodes: string[];
+  previewPathNodes: string[];
   giftSealLocked: boolean;
   giftSealCode: string | null;
   fogActive: boolean;
@@ -49,15 +64,41 @@ export interface RoomState {
   escapeState: EscapeState;
   hintsUsedCount: number;
   lastCaption: string;
-  /** Live cosmetic telemetry from Tray B astrolabe (optional visual flair on TV) */
+  /** Live cosmetic telemetry from Tray B astrolabe */
   projectedBearingDeg: number | null;
+  astrolabeRotationDeg: number;
+  /** Live 4-dial cipher state mirrored on TV & mobile */
+  cipherDials: [number, number, number, number];
+  /** Active comic slideshow overlay */
+  storySlide: StorySlideState | null;
+  /** Synced index for closing Historicity Debrief */
+  debriefCardIdx: number;
 }
+
+export type HostAction =
+  | "START_GAME"
+  | "TOGGLE_PAUSE"
+  | "ADJUST_TIMER_PLUS5"
+  | "ADJUST_TIMER_MINUS5"
+  | "COURIER_BURST_IN"
+  | "TOGGLE_FOG"
+  | "ADVANCE_PHASE"
+  | "RESET_ROOM"
+  | "STORY_NEXT"
+  | "STORY_PREV"
+  | "STORY_DISMISS"
+  | "REPLAY_STORY"
+  | "DEBRIEF_NEXT"
+  | "DEBRIEF_PREV";
 
 export type ClientMessage =
   | { type: "JOIN_ROOM"; playerId: string; name: string; role: "host" | "player" }
   | { type: "CLAIM_TRAY"; playerId: string; tray: TrayId }
   | { type: "RELEASE_TRAY"; playerId: string; tray: TrayId }
   | { type: "PROJECT_BEARING"; playerId: string; bearingDeg: number }
+  | { type: "SET_ASTROLABE_ROTATION"; playerId: string; rotationDeg: number }
+  | { type: "SET_CIPHER_DIALS"; playerId: string; dials: [number, number, number, number] }
+  | { type: "PREVIEW_ESCAPE_PATH"; playerId: string; pathNodes: string[] }
   | { type: "SUBMIT_ACT1"; playerId: string; dispatchId: string }
   | { type: "PIN_FINDING"; playerId: string; tray: TrayId; code: string }
   | { type: "SUBMIT_TWIST"; playerId: string; phrase: string }
@@ -65,18 +106,7 @@ export type ClientMessage =
   | { type: "SUBMIT_ESCAPE_PATH"; playerId: string; pathNodes: string[] }
   | { type: "SUBMIT_GIFT_SEAL"; playerId: string; gold: number; frankincense: number; myrrh: number }
   | { type: "LOG_HINT_USED"; playerId: string; stage: string; tier: 1 | 2 | 3 }
-  | {
-      type: "HOST_COMMAND";
-      action:
-        | "START_GAME"
-        | "TOGGLE_PAUSE"
-        | "ADJUST_TIMER_PLUS5"
-        | "ADJUST_TIMER_MINUS5"
-        | "COURIER_BURST_IN"
-        | "TOGGLE_FOG"
-        | "ADVANCE_PHASE"
-        | "RESET_ROOM";
-    };
+  | { type: "HOST_COMMAND"; action: HostAction };
 
 export type ServerMessage =
   | { type: "STATE_SYNC"; state: RoomState }

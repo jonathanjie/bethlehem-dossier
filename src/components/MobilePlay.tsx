@@ -1,0 +1,358 @@
+import React, { useEffect, useRef, useState } from "react";
+import type { RoomState, TrayId } from "../../shared/types";
+import { ACT1_DISPATCHES, HISTORICITY_CARDS, TRAY_META, TWIST_CIPHER } from "../../shared/puzzleData";
+import { createInitialLocalState, getOrCreatePlayerId, RoomClient } from "../lib/roomClient";
+import { TrayA } from "./trays/TrayA";
+import { TrayB } from "./trays/TrayB";
+import { TrayC } from "./trays/TrayC";
+import { TrayD } from "./trays/TrayD";
+import { Act3Mobile } from "./Act3Mobile";
+
+interface Props {
+  initialRoomCode: string;
+}
+
+export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
+  const playerId = getOrCreatePlayerId();
+  const [roomCode, setRoomCode] = useState(initialRoomCode);
+  const [name, setName] = useState(() => localStorage.getItem("bethlehem_player_name") || "");
+  const [joined, setJoined] = useState(() => Boolean(localStorage.getItem("bethlehem_player_name")));
+  const [state, setState] = useState<RoomState>(() => createInitialLocalState(initialRoomCode));
+  const [activeTray, setActiveTray] = useState<TrayId>("A");
+  const [guidedMode, setGuidedMode] = useState(() => localStorage.getItem("bethlehem_guided") !== "false");
+  const [showHints, setShowHints] = useState(false);
+  const [hintTier, setHintTier] = useState<0 | 1 | 2 | 3>(0);
+  const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
+  const [act1Pick, setAct1Pick] = useState("DISP-53");
+  const [twistInput, setTwistInput] = useState("");
+  const clientRef = useRef<RoomClient | null>(null);
+
+  useEffect(() => {
+    if (!joined) return;
+    const client = new RoomClient(
+      roomCode,
+      false,
+      (s) => setState(s),
+      (fb) => {
+        if (fb.playerId === playerId) setFeedback({ ok: fb.ok, message: fb.message });
+      }
+    );
+    clientRef.current = client;
+    client.send({ type: "JOIN_ROOM", playerId, name, role: "player" });
+    return () => client.close();
+  }, [joined, roomCode, name, playerId]);
+
+  if (!joined) {
+    return (
+      <div className="flex min-h-screen flex-col justify-center bg-[#1A1410] p-6">
+        <div className="mx-auto w-full max-w-sm space-y-4 rounded-xl border border-amber-500/30 bg-black/40 p-6">
+          <h1 className="font-serif text-2xl font-bold text-amber-200">Join Herod's Desk</h1>
+          <div>
+            <label className="text-xs font-bold uppercase text-amber-300">Room Code</label>
+            <input
+              value={roomCode}
+              onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
+              className="mt-1 w-full rounded bg-[#140F0C] p-3 font-mono text-xl font-bold tracking-widest text-white"
+            />
+          </div>
+          <div>
+            <label className="text-xs font-bold uppercase text-amber-300">Your Name</label>
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Sarah"
+              className="mt-1 w-full rounded bg-[#140F0C] p-3 text-base text-white"
+            />
+          </div>
+          <button
+            disabled={!name.trim()}
+            onClick={() => {
+              localStorage.setItem("bethlehem_player_name", name.trim());
+              setJoined(true);
+            }}
+            className="w-full rounded-lg bg-[#7A1F1F] py-3 font-bold uppercase tracking-wider text-white disabled:opacity-40"
+          >
+            Enter Archive
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const currentOwnerId = state.trayOwners[activeTray];
+  const isOwner = currentOwnerId === playerId;
+  const isOpen = currentOwnerId === null;
+  const ownerName = currentOwnerId ? state.players[currentOwnerId]?.name ?? "Teammate" : null;
+  const readOnly = !isOwner;
+
+  return (
+    <div className="min-h-screen bg-[#16110D] pb-20 text-[#F5EBD6]">
+      {/* Sticky Top Header */}
+      <div className="sticky top-0 z-20 border-b border-amber-700/40 bg-[#1F1711]/95 px-4 py-2.5 backdrop-blur">
+        <div className="flex items-center justify-between">
+          <span className="font-serif text-sm font-bold text-amber-200">
+            {name} · <span className="font-mono text-xs text-amber-400">{state.roomCode}</span>
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => {
+                const next = !guidedMode;
+                setGuidedMode(next);
+                localStorage.setItem("bethlehem_guided", String(next));
+              }}
+              className="rounded border border-amber-600/50 px-2 py-1 text-[11px] font-bold text-amber-200"
+            >
+              {guidedMode ? "Guided" : "Expert"}
+            </button>
+            <button
+              onClick={() => {
+                setShowHints((v) => !v);
+                setHintTier(1);
+              }}
+              className="rounded bg-amber-600/30 px-2.5 py-1 text-[11px] font-bold text-amber-200"
+            >
+              Hints
+            </button>
+          </div>
+        </div>
+
+        {/* Sticky Shared Desk Tray Pool (Act 2) */}
+        {state.phase === "ACT_2_DOSSIER" && (
+          <div className="mt-2 grid grid-cols-4 gap-1.5">
+            {(["A", "B", "C", "D"] as TrayId[]).map((tid) => {
+              const pinned = Boolean(state.pinnedFindings[tid]);
+              const holder = state.trayOwners[tid];
+              const holderLabel = pinned
+                ? "Done ✓"
+                : holder === playerId
+                ? "Yours"
+                : holder
+                ? state.players[holder]?.name?.slice(0, 6) || "Busy"
+                : "Open";
+              return (
+                <button
+                  key={tid}
+                  onClick={() => {
+                    setActiveTray(tid);
+                    setHintTier(0);
+                    setFeedback(null);
+                  }}
+                  className={`rounded border py-1.5 text-center text-xs transition ${
+                    activeTray === tid
+                      ? "border-amber-400 bg-amber-500/20 font-bold text-amber-100"
+                      : "border-stone-700 bg-black/30 text-stone-300"
+                  }`}
+                >
+                  <div>{TRAY_META[tid].shape} {tid}</div>
+                  <div className="text-[10px] text-amber-300/90">{holderLabel}</div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Feedback Banner */}
+      {feedback && (
+        <div
+          className={`mx-4 mt-3 rounded-lg border p-3 text-xs font-semibold ${
+            feedback.ok
+              ? "border-emerald-500/50 bg-emerald-950/70 text-emerald-200"
+              : "border-red-500/50 bg-red-950/70 text-red-200"
+          }`}
+        >
+          {feedback.message}
+        </div>
+      )}
+
+      {/* Main Mobile Workspace */}
+      <div className="p-4">
+        {state.phase === "LOBBY" && (
+          <div className="rounded-xl border border-amber-700/40 bg-black/30 p-6 text-center">
+            <p className="font-serif text-lg font-bold text-amber-200">Connected to Herod's Desk</p>
+            <p className="mt-2 text-xs text-stone-300">
+              Watch the TV/Projector. Once everyone joins, the host will begin the briefing.
+            </p>
+          </div>
+        )}
+
+        {state.phase === "ACT_1_ONBOARDING" && (
+          <div className="space-y-4">
+            <div className="rounded-lg border border-amber-800/40 bg-[#F5EBD6] p-3 text-xs text-[#1A1410]">
+              <h3 className="font-serif text-sm font-bold text-[#7A1F1F]">Card 1 · Palace Guard Shift Ledger</h3>
+              <ul className="mt-1.5 list-disc space-y-1 pl-4">
+                <li>Eastern envoys enter exclusively via the <strong>Fish Gate</strong> after dusk.</li>
+                <li>Sentry logged arrival at <strong>Hora III (Night)</strong>.</li>
+                <li>Double-folded Eastern diplomatic linen weighs <strong>12 drachmae</strong>.</li>
+              </ul>
+            </div>
+            <div className="rounded-lg border border-amber-800/40 bg-[#F5EBD6] p-3 text-xs text-[#1A1410]">
+              <h3 className="font-serif text-sm font-bold text-[#7A1F1F]">Card 2 · Herod's Private Seal Guide</h3>
+              <ul className="mt-1.5 list-disc space-y-1 pl-4">
+                <li>Foreign diplomatic dispatches use <strong>Crimson wax</strong>.</li>
+                <li>Authentic Eastern packets bear an <strong>8-pointed star (Star-8)</strong>.</li>
+              </ul>
+            </div>
+            <div className="rounded-lg border border-amber-500/40 bg-[#251C16] p-3">
+              <label className="text-xs font-bold uppercase text-amber-300">Pin Authentic Dispatch (Check TV)</label>
+              <div className="mt-2 flex gap-2">
+                <select
+                  value={act1Pick}
+                  onChange={(e) => setAct1Pick(e.target.value)}
+                  className="flex-1 rounded bg-[#140F0C] p-2 font-mono text-sm text-white"
+                >
+                  {ACT1_DISPATCHES.map((d) => (
+                    <option key={d.id} value={d.id}>{d.id}</option>
+                  ))}
+                </select>
+                <button
+                  onClick={() => clientRef.current?.send({ type: "SUBMIT_ACT1", playerId, dispatchId: act1Pick })}
+                  className="rounded bg-[#7A1F1F] px-4 py-2 text-xs font-bold uppercase text-white"
+                >
+                  Pin
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {state.phase === "ACT_2_DOSSIER" && (
+          <div className="space-y-3">
+            {/* Soft-Lock Claim / Peek / Take Over Bar */}
+            <div className="flex items-center justify-between rounded-lg border border-amber-700/40 bg-black/40 px-3 py-2 text-xs">
+              <span>
+                <strong>Tray {activeTray}:</strong>{" "}
+                {isOwner ? "You hold control" : isOpen ? "Open on desk" : `Peeking (${ownerName} holds control)`}
+              </span>
+              {isOwner ? (
+                <button
+                  onClick={() => clientRef.current?.send({ type: "RELEASE_TRAY", playerId, tray: activeTray })}
+                  className="rounded border border-stone-600 px-2.5 py-1 text-[11px] text-stone-300"
+                >
+                  Put Down
+                </button>
+              ) : (
+                <button
+                  onClick={() => clientRef.current?.send({ type: "CLAIM_TRAY", playerId, tray: activeTray })}
+                  className="rounded bg-amber-500 px-3 py-1 text-[11px] font-bold text-black"
+                >
+                  {isOpen ? "Claim Tray" : "Take Over"}
+                </button>
+              )}
+            </div>
+
+            {activeTray === "A" && (
+              <TrayA
+                readOnly={readOnly}
+                solved={Boolean(state.pinnedFindings.A)}
+                guidedMode={guidedMode}
+                onPin={(code) => clientRef.current?.send({ type: "PIN_FINDING", playerId, tray: "A", code })}
+              />
+            )}
+            {activeTray === "B" && (
+              <TrayB
+                readOnly={readOnly}
+                solved={Boolean(state.pinnedFindings.B)}
+                guidedMode={guidedMode}
+                onPin={(code) => clientRef.current?.send({ type: "PIN_FINDING", playerId, tray: "B", code })}
+                onProjectBearing={(bearingDeg) =>
+                  clientRef.current?.send({ type: "PROJECT_BEARING", playerId, bearingDeg })
+                }
+              />
+            )}
+            {activeTray === "C" && (
+              <TrayC
+                readOnly={readOnly}
+                solved={Boolean(state.pinnedFindings.C)}
+                guidedMode={guidedMode}
+                onPin={(code) => clientRef.current?.send({ type: "PIN_FINDING", playerId, tray: "C", code })}
+              />
+            )}
+            {activeTray === "D" && (
+              <TrayD
+                readOnly={readOnly}
+                solved={Boolean(state.pinnedFindings.D)}
+                guidedMode={guidedMode}
+                onPin={(code) => clientRef.current?.send({ type: "PIN_FINDING", playerId, tray: "D", code })}
+              />
+            )}
+          </div>
+        )}
+
+        {state.phase === "TWIST_CIPHER" && (
+          <div className="space-y-4 rounded-xl border border-red-800/60 bg-[#241212] p-4 text-xs">
+            <h2 className="font-serif text-lg font-bold text-amber-300">Decode Order #9</h2>
+            <p className="font-mono text-lg font-bold tracking-widest text-white">{TWIST_CIPHER.ciphertext}</p>
+            <p className="text-stone-300">
+              Use the final digit of Findings A–D (<code>7-1-6-3</code>) as a repeating backward alphabet shift.
+            </p>
+            <input
+              value={twistInput}
+              onChange={(e) => setTwistInput(e.target.value.toUpperCase())}
+              placeholder="ENTER DECODED ORDER"
+              className="w-full rounded bg-black/60 p-3 font-mono text-sm text-amber-200"
+            />
+            <button
+              onClick={() => clientRef.current?.send({ type: "SUBMIT_TWIST", playerId, phrase: twistInput })}
+              className="w-full rounded bg-[#7A1F1F] py-3 font-bold uppercase text-white"
+            >
+              Break Red Seal
+            </button>
+          </div>
+        )}
+
+        {state.phase === "ACT_3_ESCAPE_MAP" && (
+          <Act3Mobile
+            state={state}
+            onSubmitMagi={(road, signal) => clientRef.current?.send({ type: "SUBMIT_MAGI", playerId, road, signal })}
+            onSubmitPath={(pathNodes) => clientRef.current?.send({ type: "SUBMIT_ESCAPE_PATH", playerId, pathNodes })}
+            onSubmitGiftSeal={(gold, frankincense, myrrh) =>
+              clientRef.current?.send({ type: "SUBMIT_GIFT_SEAL", playerId, gold, frankincense, myrrh })
+            }
+          />
+        )}
+
+        {state.phase === "DEBRIEF_HISTORICITY" && (
+          <div className="space-y-3">
+            <h2 className="font-serif text-xl font-bold text-amber-300">Case Closed · What Was Real?</h2>
+            {HISTORICITY_CARDS.map((c) => (
+              <div key={c.title} className="rounded-lg border border-amber-700/40 bg-[#F5EBD6] p-3 text-xs text-[#1A1410]">
+                <div className="font-serif font-bold text-[#7A1F1F]">{c.title}</div>
+                <p className="mt-1">{c.history}</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Private 3-Tier Hints Drawer */}
+      {showHints && state.phase === "ACT_2_DOSSIER" && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-amber-500 bg-[#1B140E] p-4 shadow-2xl">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold uppercase text-amber-300">
+              Private Hints · Tray {activeTray} (Hidden from TV)
+            </span>
+            <button onClick={() => setShowHints(false)} className="text-xs text-stone-400">Close</button>
+          </div>
+          <p className="mt-2 text-xs text-amber-100">{TRAY_META[activeTray].hints[Math.max(0, hintTier - 1)]}</p>
+          <div className="mt-3 flex gap-2">
+            {([1, 2, 3] as const).map((t) => (
+              <button
+                key={t}
+                onClick={() => {
+                  setHintTier(t);
+                  clientRef.current?.send({ type: "LOG_HINT_USED", playerId, stage: `TRAY_${activeTray}`, tier: t });
+                }}
+                className={`flex-1 rounded py-1.5 text-xs font-bold ${
+                  hintTier === t ? "bg-amber-500 text-black" : "bg-stone-800 text-stone-300"
+                }`}
+              >
+                Tier {t}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

@@ -4,12 +4,19 @@ export default {
   theme: {
     extend: {
       colors: {
-        parchment: "#F5EBD6",
-        ink: "#1A1410",
-        crimson: "#7A1F1F",
-        gold: "#C59B47",
-        midnight: "#0E1624",
-        moonlight: "#E8E2D5"
+        navy: "#0B1628",
+        navyDark: "#060D18",
+        navyCard: "#12213A",
+        cream: "#F4E7CE",
+        creamMuted: "#DFCFAF",
+        gold: "#E5A024",
+        goldBright: "#F7C65E",
+        crimson: "#B8282E",
+        crimsonDark: "#7E191E",
+        parchment: "#F4E7CE",
+        ink: "#0B1628",
+        midnight: "#060D18",
+        moonlight: "#F4E7CE"
       },
       fontFamily: {
         serif: ["Georgia", "Cambria", "Times New Roman", "serif"],

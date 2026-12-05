@@ -52,24 +52,24 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
 
   if (!joined) {
     return (
-      <div className="flex min-h-screen flex-col justify-center bg-[#1A1410] p-6">
-        <div className="mx-auto w-full max-w-sm space-y-4 rounded-xl border border-amber-500/30 bg-black/40 p-6">
-          <h1 className="font-serif text-2xl font-bold text-amber-200">Join Herod's Desk</h1>
+      <div className="flex min-h-screen flex-col justify-center bg-[#0B1628] p-6 text-[#F4E7CE]">
+        <div className="riso-card mx-auto w-full max-w-sm space-y-4 rounded-xl border-2 border-[#E5A024]/60 bg-[#12213A] p-6">
+          <h1 className="font-serif text-2xl font-bold text-[#F4E7CE]">Join Herod's Desk</h1>
           <div>
-            <label className="text-xs font-bold uppercase text-amber-300">Room Code</label>
+            <label className="font-mono text-xs font-bold uppercase text-[#E5A024]">Room Code</label>
             <input
               value={roomCode}
               onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
-              className="mt-1 w-full rounded bg-[#140F0C] p-3 font-mono text-xl font-bold tracking-widest text-white"
+              className="mt-1 w-full rounded border border-[#E5A024]/40 bg-[#060D18] p-3 font-mono text-xl font-bold tracking-widest text-[#F4E7CE]"
             />
           </div>
           <div>
-            <label className="text-xs font-bold uppercase text-amber-300">Your Name</label>
+            <label className="font-mono text-xs font-bold uppercase text-[#E5A024]">Your Name</label>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Sarah"
-              className="mt-1 w-full rounded bg-[#140F0C] p-3 text-base text-white"
+              className="mt-1 w-full rounded border border-[#E5A024]/40 bg-[#060D18] p-3 text-base text-[#F4E7CE]"
             />
           </div>
           <button
@@ -78,7 +78,7 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
               localStorage.setItem("bethlehem_player_name", name.trim());
               setJoined(true);
             }}
-            className="w-full rounded-lg bg-[#7A1F1F] py-3 font-bold uppercase tracking-wider text-white disabled:opacity-40"
+            className="w-full rounded-lg bg-[#B8282E] py-3 font-bold uppercase tracking-wider text-[#F4E7CE] hover:bg-[#9E1F25] disabled:opacity-40"
           >
             Enter Archive
           </button>
@@ -105,19 +105,19 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
   const showLockerButton = state.phase === "TWIST_CIPHER" || state.phase === "ACT_3_ESCAPE_MAP";
 
   return (
-    <div className="min-h-screen bg-[#16110D] pb-24 text-[#F5EBD6]">
+    <div className="min-h-screen bg-[#0B1628] pb-24 text-[#F4E7CE]">
       {/* Sticky Top Header */}
-      <div className="sticky top-0 z-20 border-b border-amber-700/40 bg-[#1F1711]/95 px-4 py-2.5 backdrop-blur">
+      <div className="sticky top-0 z-20 border-b-2 border-[#E5A024]/40 bg-[#060D18]/95 px-4 py-2.5 backdrop-blur">
         <div className="flex items-center justify-between">
-          <span className="font-serif text-sm font-bold text-amber-200">
-            {name} · <span className="font-mono text-xs text-amber-400">{state.roomCode}</span>
+          <span className="font-serif text-sm font-bold text-[#F4E7CE]">
+            {name} · <span className="font-mono text-xs text-[#E5A024]">{state.roomCode}</span>
           </span>
           <div className="flex items-center gap-1.5">
             {showLockerButton && (
               <button
                 type="button"
                 onClick={() => setLockerOpen(true)}
-                className="rounded border border-amber-500/50 bg-amber-950/60 px-2 py-1 text-[11px] font-bold text-amber-200"
+                className="rounded border border-[#E5A024] bg-[#12213A] px-2 py-1 text-[11px] font-bold text-[#E5A024]"
               >
                 Dossier
               </button>
@@ -129,7 +129,7 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
                 setGuidedMode(next);
                 localStorage.setItem("bethlehem_guided", String(next));
               }}
-              className="rounded border border-amber-600/50 px-2 py-1 text-[11px] font-bold text-amber-200"
+              className="rounded border border-[#F4E7CE]/30 px-2 py-1 text-[11px] font-bold text-[#F4E7CE]"
             >
               {guidedMode ? "Guided" : "Expert"}
             </button>
@@ -139,7 +139,7 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
                 setShowHints((v) => !v);
                 setHintTier(1);
               }}
-              className="rounded bg-amber-600/30 px-2.5 py-1 text-[11px] font-bold text-amber-200"
+              className="rounded bg-[#E5A024] px-2.5 py-1 text-[11px] font-bold text-[#060D18]"
             >
               Hints
             </button>
@@ -168,14 +168,14 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
                     setHintTier(0);
                     setFeedback(null);
                   }}
-                  className={`rounded border py-1.5 text-center text-xs transition ${
+                  className={`rounded border-2 py-1.5 text-center text-xs transition ${
                     activeTray === tid
-                      ? "border-amber-400 bg-amber-500/20 font-bold text-amber-100"
-                      : "border-stone-700 bg-black/30 text-stone-300"
+                      ? "border-[#E5A024] bg-[#12213A] font-bold text-[#F4E7CE]"
+                      : "border-[#F4E7CE]/20 bg-[#0B1628] text-[#DFCFAF]"
                   }`}
                 >
                   <div>{TRAY_META[tid].shape} {tid}</div>
-                  <div className="text-[10px] text-amber-300/90">{holderLabel}</div>
+                  <div className="text-[10px] text-[#E5A024]">{holderLabel}</div>
                 </button>
               );
             })}
@@ -186,10 +186,10 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
       {/* Feedback Banner */}
       {feedback && (
         <div
-          className={`mx-4 mt-3 rounded-lg border p-3 text-xs font-semibold ${
+          className={`mx-4 mt-3 rounded-lg border-2 p-3 text-xs font-semibold ${
             feedback.ok
-              ? "border-emerald-500/50 bg-emerald-950/70 text-emerald-200"
-              : "border-red-500/50 bg-red-950/70 text-red-200"
+              ? "border-[#E5A024] bg-[#12213A] text-[#F4E7CE]"
+              : "border-[#B8282E] bg-[#7E191E]/40 text-[#F4E7CE]"
           }`}
         >
           {feedback.message}
@@ -199,25 +199,25 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
       {/* Main Mobile Workspace */}
       <div className="p-4">
         {activeSlide ? (
-          <div className="space-y-4 rounded-xl border border-amber-500/40 bg-black/50 p-5 text-center">
-            <div className="inline-block rounded-full border border-amber-400/50 bg-amber-500/15 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-amber-300">
-              Watch the Main Screen · Story Reveal
+          <div className="riso-card space-y-4 rounded-xl border-2 border-[#E5A024] bg-[#12213A] p-5 text-center">
+            <div className="inline-block border border-[#E5A024] bg-[#060D18] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-[#E5A024]">
+              Watch the Main Screen · Case Briefing
             </div>
-            <h2 className="font-serif text-xl font-bold text-white">{activeSlide.title}</h2>
-            <p className="font-mono text-[10px] uppercase tracking-widest text-amber-400/80">
+            <h2 className="font-serif text-xl font-bold text-[#F4E7CE]">{activeSlide.title}</h2>
+            <p className="font-mono text-[10px] uppercase tracking-widest text-[#E5A024]">
               {activeSlide.location}
             </p>
-            <p className="text-sm leading-relaxed text-amber-100/90">{activeSlide.caption}</p>
-            <p className="text-[11px] text-stone-400">
+            <p className="text-sm leading-relaxed text-[#DFCFAF]">{activeSlide.caption}</p>
+            <p className="text-[11px] text-[#DFCFAF]/70">
               Host advances panels on the Projector Board.
             </p>
           </div>
         ) : (
           <>
             {state.phase === "LOBBY" && (
-              <div className="rounded-xl border border-amber-700/40 bg-black/30 p-6 text-center">
-                <p className="font-serif text-lg font-bold text-amber-200">Connected to Herod's Desk</p>
-                <p className="mt-2 text-xs text-stone-300">
+              <div className="riso-card rounded-xl border-2 border-[#E5A024]/50 bg-[#12213A] p-6 text-center">
+                <p className="font-serif text-lg font-bold text-[#E5A024]">Connected to Herod's Desk</p>
+                <p className="mt-2 text-xs text-[#DFCFAF]">
                   Watch the TV/Projector. Once everyone joins, the host will begin the briefing.
                 </p>
               </div>
@@ -225,8 +225,8 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
 
             {state.phase === "ACT_1_ONBOARDING" && (
               <div className="space-y-4">
-                <div className="flex items-center justify-between rounded-lg border border-amber-500/30 bg-black/40 px-3 py-2 text-[11px]">
-                  <span className="font-bold text-amber-200">
+                <div className="flex items-center justify-between rounded-lg border border-[#E5A024]/40 bg-[#12213A] px-3 py-2 text-[11px]">
+                  <span className="font-bold text-[#E5A024]">
                     {playerCount >= 2 && !soloShowAllCards
                       ? "Your Shift Sheet — Partner holds the other card!"
                       : "Solo / Full View — Both Shift Cards"}
@@ -234,15 +234,15 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
                   <button
                     type="button"
                     onClick={() => setSoloShowAllCards((v) => !v)}
-                    className="rounded border border-stone-600 px-2 py-0.5 text-[10px] text-stone-300"
+                    className="rounded border border-[#F4E7CE]/30 px-2 py-0.5 text-[10px] text-[#F4E7CE]"
                   >
                     {soloShowAllCards ? "Split View" : "Show Both"}
                   </button>
                 </div>
 
                 {showCard1 && (
-                  <div className="rounded-lg border border-amber-800/40 bg-[#F5EBD6] p-3 text-xs text-[#1A1410]">
-                    <h3 className="font-serif text-sm font-bold text-[#7A1F1F]">Card 1 · Palace Guard Shift Ledger</h3>
+                  <div className="riso-card rounded-lg border-2 border-[#0B1628] bg-[#F4E7CE] p-3 text-xs text-[#0B1628]">
+                    <h3 className="font-serif text-sm font-bold text-[#B8282E]">Card 1 · Palace Guard Shift Ledger</h3>
                     <ul className="mt-1.5 list-disc space-y-1 pl-4">
                       <li>Eastern envoys enter exclusively via the <strong>Fish Gate</strong> after dusk.</li>
                       <li>Sentry logged arrival at <strong>Hora III (Night)</strong>.</li>
@@ -252,8 +252,8 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
                 )}
 
                 {showCard2 && (
-                  <div className="rounded-lg border border-amber-800/40 bg-[#F5EBD6] p-3 text-xs text-[#1A1410]">
-                    <h3 className="font-serif text-sm font-bold text-[#7A1F1F]">Card 2 · Herod's Private Seal Guide</h3>
+                  <div className="riso-card rounded-lg border-2 border-[#0B1628] bg-[#F4E7CE] p-3 text-xs text-[#0B1628]">
+                    <h3 className="font-serif text-sm font-bold text-[#B8282E]">Card 2 · Herod's Private Seal Guide</h3>
                     <ul className="mt-1.5 list-disc space-y-1 pl-4">
                       <li>Foreign diplomatic dispatches use <strong>Crimson wax</strong>.</li>
                       <li>Authentic Eastern packets bear an <strong>8-pointed star (Star-8)</strong>.</li>
@@ -261,15 +261,15 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
                   </div>
                 )}
 
-                <div className="rounded-lg border border-amber-500/40 bg-[#251C16] p-3">
-                  <label className="text-xs font-bold uppercase text-amber-300">
+                <div className="riso-card rounded-lg border-2 border-[#E5A024] bg-[#12213A] p-3">
+                  <label className="font-mono text-xs font-bold uppercase text-[#E5A024]">
                     Pin Authentic Dispatch (Compare with TV Envelopes)
                   </label>
                   <div className="mt-2 flex gap-2">
                     <select
                       value={act1Pick}
                       onChange={(e) => setAct1Pick(e.target.value)}
-                      className="flex-1 rounded bg-[#140F0C] p-2 font-mono text-sm text-white"
+                      className="flex-1 rounded border border-[#E5A024]/50 bg-[#060D18] p-2 font-mono text-sm text-[#F4E7CE]"
                     >
                       <option value="">-- Select Dispatch ID --</option>
                       {ACT1_DISPATCHES.map((d) => (
@@ -280,7 +280,7 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
                       type="button"
                       disabled={!act1Pick}
                       onClick={() => clientRef.current?.send({ type: "SUBMIT_ACT1", playerId, dispatchId: act1Pick })}
-                      className="rounded bg-[#7A1F1F] px-4 py-2 text-xs font-bold uppercase text-white disabled:opacity-40"
+                      className="rounded bg-[#B8282E] px-4 py-2 text-xs font-bold uppercase text-[#F4E7CE] disabled:opacity-40"
                     >
                       Pin
                     </button>
@@ -292,16 +292,16 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
             {state.phase === "ACT_2_DOSSIER" && (
               <div className="space-y-3">
                 {/* Soft-Lock Claim / Peek / Take Over Bar */}
-                <div className="flex items-center justify-between rounded-lg border border-amber-700/40 bg-black/40 px-3 py-2 text-xs">
+                <div className="flex items-center justify-between rounded-lg border border-[#E5A024]/40 bg-[#12213A] px-3 py-2 text-xs">
                   <span>
-                    <strong>Tray {activeTray}:</strong>{" "}
+                    <strong className="text-[#E5A024]">Tray {activeTray}:</strong>{" "}
                     {isOwner ? "You hold control" : isOpen ? "Open on desk" : `Peeking (${ownerName} holds control)`}
                   </span>
                   {isOwner ? (
                     <button
                       type="button"
                       onClick={() => clientRef.current?.send({ type: "RELEASE_TRAY", playerId, tray: activeTray })}
-                      className="rounded border border-stone-600 px-2.5 py-1 text-[11px] text-stone-300"
+                      className="rounded border border-[#F4E7CE]/30 px-2.5 py-1 text-[11px] text-[#DFCFAF]"
                     >
                       Put Down
                     </button>
@@ -309,7 +309,7 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
                     <button
                       type="button"
                       onClick={() => clientRef.current?.send({ type: "CLAIM_TRAY", playerId, tray: activeTray })}
-                      className="rounded bg-amber-500 px-3 py-1 text-[11px] font-bold text-black"
+                      className="rounded bg-[#E5A024] px-3 py-1 text-[11px] font-bold text-[#060D18]"
                     >
                       {isOpen ? "Claim Tray" : "Take Over"}
                     </button>
@@ -385,22 +385,22 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
 
             {state.phase === "DEBRIEF_HISTORICITY" && (
               <div className="space-y-3">
-                <h2 className="font-serif text-xl font-bold text-amber-300">Case Closed · What Was Real?</h2>
+                <h2 className="font-serif text-xl font-bold text-[#E5A024]">Case Closed · What Was Real?</h2>
                 {HISTORICITY_CARDS.map((c, idx) => {
                   const isCurrent = idx === state.debriefCardIdx;
                   return (
                     <div
                       key={c.title}
-                      className={`rounded-lg border p-3 text-xs transition ${
+                      className={`rounded-lg border-2 p-3 text-xs transition ${
                         isCurrent
-                          ? "border-amber-400 bg-[#FAF3E3] text-[#1A1410] ring-2 ring-amber-400/70"
-                          : "border-amber-700/40 bg-[#F5EBD6]/80 text-[#1A1410]/80"
+                          ? "border-[#E5A024] bg-[#F4E7CE] text-[#0B1628] ring-2 ring-[#E5A024]"
+                          : "border-[#F4E7CE]/25 bg-[#F4E7CE]/85 text-[#0B1628]/80"
                       }`}
                     >
-                      <div className="flex items-center justify-between font-serif font-bold text-[#7A1F1F]">
+                      <div className="flex items-center justify-between font-serif font-bold text-[#B8282E]">
                         <span>{c.title}</span>
                         {isCurrent && (
-                          <span className="rounded bg-[#7A1F1F] px-1.5 py-0.5 font-mono text-[9px] text-white">
+                          <span className="rounded bg-[#B8282E] px-1.5 py-0.5 font-mono text-[9px] text-[#F4E7CE]">
                             ON TV
                           </span>
                         )}
@@ -419,14 +419,14 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
 
       {/* Private 3-Tier Hints Drawer */}
       {showHints && state.phase === "ACT_2_DOSSIER" && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-amber-500 bg-[#1B140E] p-4 shadow-2xl">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-[#E5A024] bg-[#060D18] p-4 shadow-2xl">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase text-amber-300">
+            <span className="font-mono text-xs font-bold uppercase text-[#E5A024]">
               Private Hints · Tray {activeTray} (Hidden from TV)
             </span>
-            <button type="button" onClick={() => setShowHints(false)} className="text-xs text-stone-400">Close</button>
+            <button type="button" onClick={() => setShowHints(false)} className="text-xs text-[#DFCFAF]">Close</button>
           </div>
-          <p className="mt-2 text-xs text-amber-100">{TRAY_META[activeTray].hints[Math.max(0, hintTier - 1)]}</p>
+          <p className="mt-2 text-xs text-[#F4E7CE]">{TRAY_META[activeTray].hints[Math.max(0, hintTier - 1)]}</p>
           <div className="mt-3 flex gap-2">
             {([1, 2, 3] as const).map((t) => (
               <button
@@ -437,7 +437,7 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
                   clientRef.current?.send({ type: "LOG_HINT_USED", playerId, stage: `TRAY_${activeTray}`, tier: t });
                 }}
                 className={`flex-1 rounded py-1.5 text-xs font-bold ${
-                  hintTier === t ? "bg-amber-500 text-black" : "bg-stone-800 text-stone-300"
+                  hintTier === t ? "bg-[#E5A024] text-[#060D18]" : "bg-[#12213A] text-[#F4E7CE]"
                 }`}
               >
                 Tier {t}

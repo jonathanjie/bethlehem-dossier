@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { HostBoard } from "./components/HostBoard";
 import { MobilePlay } from "./components/MobilePlay";
+import { WarRoomBackdrop } from "./components/art/WarRoomBackdrop";
 
 function getInitialRoute(): { mode: "home" | "host" | "play"; room: string } {
   const params = new URLSearchParams(window.location.search);
@@ -20,46 +21,51 @@ export const App: React.FC = () => {
   if (mode === "play") return <MobilePlay initialRoomCode={roomCode} />;
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-[#1A1410] via-[#2C1616] to-[#0E1624] p-6 text-center">
-      <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#E2BE72]">
-        Two-Screen Christmas Party Thriller
-      </p>
-      <h1 className="mt-2 font-serif text-4xl font-bold text-white md:text-5xl">
-        The Bethlehem Dossier
-      </h1>
-      <p className="mt-2 max-w-lg text-sm text-[#E6DDD0]">
-        Herod's Desk, 4 BC · Open the Projector Board on your laptop/TV, and join on phones using the 4-letter Room Code.
-      </p>
+    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#0B1628] p-6 text-center text-[#F4E7CE]">
+      <WarRoomBackdrop />
+      <div className="riso-grain pointer-events-none fixed inset-0" />
 
-      <div className="mt-8 w-full max-w-sm space-y-4 rounded-xl border border-amber-500/30 bg-black/40 p-6">
-        <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-amber-300">
-            Room Code
-          </label>
-          <input
-            value={roomCode}
-            onChange={(e) => setRoomCode(e.target.value.toUpperCase().slice(0, 6))}
-            className="mt-1 w-full rounded border border-amber-600/50 bg-[#140F0C] py-2 text-center font-mono text-2xl font-bold tracking-widest text-amber-200"
-          />
+      <div className="relative z-10 flex flex-col items-center">
+        <span className="border border-[#E5A024] bg-[#060D18] px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-[0.25em] text-[#E5A024]">
+          Two-Screen Espionage Tabletop · 4 BC
+        </span>
+        <h1 className="mt-4 font-serif text-4xl font-bold tracking-tight text-[#F4E7CE] md:text-5xl">
+          The Bethlehem Dossier
+        </h1>
+        <p className="mt-2 max-w-lg text-sm text-[#DFCFAF]">
+          Herod's Intelligence Desk · Open the Projector Board on your laptop/TV, and join on phones using the Room Code.
+        </p>
+
+        <div className="riso-card mt-8 w-full max-w-sm space-y-4 rounded-xl border-2 border-[#E5A024]/50 bg-[#12213A]/95 p-6">
+          <div>
+            <label className="block font-mono text-xs font-bold uppercase tracking-wider text-[#E5A024]">
+              Room Code
+            </label>
+            <input
+              value={roomCode}
+              onChange={(e) => setRoomCode(e.target.value.toUpperCase().slice(0, 6))}
+              className="mt-1.5 w-full rounded border-2 border-[#E5A024]/50 bg-[#060D18] py-2 text-center font-mono text-2xl font-bold tracking-widest text-[#F4E7CE]"
+            />
+          </div>
+          <button
+            onClick={() => {
+              window.history.pushState({}, "", `/host?room=${roomCode}`);
+              setMode("host");
+            }}
+            className="w-full rounded-lg bg-[#B8282E] py-3 text-sm font-bold uppercase tracking-wider text-[#F4E7CE] hover:bg-[#9E1F25]"
+          >
+            Open Projector Board (/host)
+          </button>
+          <button
+            onClick={() => {
+              window.history.pushState({}, "", `/play?room=${roomCode}`);
+              setMode("play");
+            }}
+            className="w-full rounded-lg border-2 border-[#E5A024] bg-[#0B1628] py-3 text-sm font-bold uppercase tracking-wider text-[#E5A024] hover:bg-[#E5A024] hover:text-[#060D18]"
+          >
+            Join on Mobile (/play)
+          </button>
         </div>
-        <button
-          onClick={() => {
-            window.history.pushState({}, "", `/host?room=${roomCode}`);
-            setMode("host");
-          }}
-          className="w-full rounded-lg bg-[#7A1F1F] py-3 text-sm font-bold uppercase tracking-wider text-white hover:bg-[#992626]"
-        >
-          Open Projector Board (/host)
-        </button>
-        <button
-          onClick={() => {
-            window.history.pushState({}, "", `/play?room=${roomCode}`);
-            setMode("play");
-          }}
-          className="w-full rounded-lg border border-amber-400/50 bg-amber-500/15 py-3 text-sm font-bold uppercase tracking-wider text-amber-200 hover:bg-amber-500/25"
-        >
-          Join on Mobile (/play)
-        </button>
       </div>
     </div>
   );

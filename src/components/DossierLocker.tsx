@@ -15,19 +15,19 @@ export const DossierLocker: React.FC<Props> = ({ state, open, onClose }) => {
   const myrrhTotal = CARAVAN_CHESTS.filter((c) => c.category === "Myrrh").reduce((a, b) => a + b.net, 0);
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col justify-end bg-black/75 backdrop-blur-sm">
-      <div className="max-h-[82vh] overflow-y-auto rounded-t-2xl border-t-2 border-amber-500/60 bg-[#18120E] p-4 text-xs text-[#F5EBD6] shadow-2xl">
-        <div className="flex items-center justify-between border-b border-amber-800/40 pb-2.5">
+    <div className="fixed inset-0 z-40 flex flex-col justify-end bg-[#060D18]/80 backdrop-blur-sm">
+      <div className="max-h-[82vh] overflow-y-auto rounded-t-2xl border-t-2 border-[#E5A024] bg-[#0B1628] p-4 text-xs text-[#F4E7CE] shadow-2xl">
+        <div className="flex items-center justify-between border-b border-[#E5A024]/30 pb-2.5">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-amber-400">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#E5A024]">
               Persistent Case Archive
             </p>
-            <h3 className="font-serif text-base font-bold text-white">Dossier Evidence Locker</h3>
+            <h3 className="font-serif text-base font-bold text-[#F4E7CE]">Dossier Evidence Locker</h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-stone-600 px-3 py-1.5 font-bold text-stone-200 hover:bg-stone-800"
+            className="rounded-lg border border-[#F4E7CE]/30 px-3 py-1.5 font-bold text-[#F4E7CE] hover:bg-[#12213A]"
           >
             Close
           </button>
@@ -38,12 +38,12 @@ export const DossierLocker: React.FC<Props> = ({ state, open, onClose }) => {
           {(["A", "B", "C", "D"] as TrayId[]).map((t) => {
             const pin = state.pinnedFindings[t];
             return (
-              <div key={t} className="rounded-lg border border-amber-700/40 bg-black/40 p-2.5">
-                <div className="flex items-center justify-between text-[10px] font-bold uppercase text-amber-400">
+              <div key={t} className="rounded-lg border border-[#E5A024]/40 bg-[#12213A] p-2.5">
+                <div className="flex items-center justify-between font-mono text-[10px] font-bold uppercase text-[#E5A024]">
                   <span>{TRAY_META[t].shape} Tray {t}</span>
-                  <span className="font-mono text-white">{pin?.code ?? TRAY_META[t].expectedCode}</span>
+                  <span className="text-[#F4E7CE]">{pin?.code ?? TRAY_META[t].expectedCode}</span>
                 </div>
-                <div className="mt-1 text-[11px] text-stone-200">
+                <div className="mt-1 text-[11px] text-[#DFCFAF]">
                   {pin?.label ?? TRAY_META[t].pinnedLabel}
                 </div>
               </div>
@@ -51,13 +51,13 @@ export const DossierLocker: React.FC<Props> = ({ state, open, onClose }) => {
           })}
         </div>
 
-        {/* Tray D Caravan Manifest Reference (prevents Act 3 soft-lock) */}
-        <div className="mt-4 rounded-lg border border-amber-700/40 bg-[#221912] p-3">
+        {/* Tray D Caravan Manifest Reference */}
+        <div className="mt-4 rounded-lg border-2 border-[#E5A024]/40 bg-[#12213A] p-3">
           <div className="flex items-center justify-between">
-            <h4 className="font-serif text-sm font-bold text-amber-300">
+            <h4 className="font-serif text-sm font-bold text-[#E5A024]">
               Tray D · Caravan Gift Manifest (Recovered)
             </h4>
-            <span className="font-mono text-[10px] text-stone-400">6 Chests</span>
+            <span className="font-mono text-[10px] text-[#DFCFAF]">6 Chests</span>
           </div>
           <div className="mt-2 space-y-1">
             {CARAVAN_CHESTS.map((c) => {
@@ -67,32 +67,31 @@ export const DossierLocker: React.FC<Props> = ({ state, open, onClose }) => {
                 <div
                   key={c.id}
                   className={`flex items-center justify-between rounded px-2 py-1 ${
-                    compromised ? "border border-red-500/40 bg-red-950/30" : "bg-black/30"
+                    compromised ? "border border-[#B8282E] bg-[#7E191E]/35" : "bg-[#060D18]/70"
                   }`}
                 >
                   <div>
-                    <span className="font-mono font-bold text-amber-200">{c.id}</span>{" "}
-                    <span className="text-stone-300">· {c.gift}</span>
+                    <span className="font-mono font-bold text-[#E5A024]">{c.id}</span>{" "}
+                    <span className="text-[#F4E7CE]">· {c.gift}</span>
                   </div>
                   <div className="font-mono text-[11px]">
-                    <span className="text-emerald-300">Net {c.net}m</span>{" "}
-                    <span className="text-stone-400">· Gross {c.gross}m (Tare {tare}m)</span>{" "}
-                    <span className="font-bold text-amber-300">[{c.seal}]</span>
+                    <span className="text-[#E5A024]">Net {c.net}m</span>{" "}
+                    <span className="text-[#DFCFAF]">· Gross {c.gross}m (Tare {tare}m)</span>{" "}
+                    <span className="font-bold text-[#F4E7CE]">[{c.seal}]</span>
                   </div>
                 </div>
               );
             })}
           </div>
-          <p className="mt-2 text-[11px] text-stone-400">
+          <p className="mt-2 text-[11px] text-[#DFCFAF]">
             Note: Gold chests total {goldTotal}m Net; Myrrh chests total {myrrhTotal}m Net; CHEST-5 carries compromised seal F-13.
           </p>
         </div>
 
-        {/* Quick Key Facts from Trays A–C */}
-        <div className="mt-3 rounded-lg border border-slate-700 bg-slate-900/70 p-3 text-[11px] text-slate-300">
-          <p><strong className="text-amber-300">Tray A Folio:</strong> F-47 (Band F-41–F-60) · Bethlehem Ridge 195°</p>
-          <p className="mt-1"><strong className="text-amber-300">Tray B Beacon:</strong> B-31 at Azimuth 105° (Quadrature 195° − 90°)</p>
-          <p className="mt-1"><strong className="text-amber-300">Tray C Arrival:</strong> CAVE-06 at Hora VIII (Departure time for N0)</p>
+        <div className="mt-3 rounded-lg border border-[#E5A024]/30 bg-[#060D18] p-3 text-[11px] text-[#DFCFAF]">
+          <p><strong className="text-[#E5A024]">Tray A Folio:</strong> F-47 (Band F-41–F-60) · Bethlehem Ridge 195°</p>
+          <p className="mt-1"><strong className="text-[#E5A024]">Tray B Beacon:</strong> B-31 at Azimuth 105° (Quadrature 195° − 90°)</p>
+          <p className="mt-1"><strong className="text-[#E5A024]">Tray C Arrival:</strong> CAVE-06 at Hora VIII (Departure time for N0)</p>
         </div>
       </div>
     </div>

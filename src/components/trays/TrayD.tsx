@@ -9,6 +9,194 @@ interface Props {
   onPin: (code: string) => void;
 }
 
+/* ── 3-tap fracturing wax seal ───────────────────────────────────────────
+ * Drawn around (0, 0). Each tap adds a crack and loose shards, and the
+ * seal jolts once (the jolt group is re-keyed by stage so it replays).
+ */
+const SEAL_DRIP =
+  "0,-42 10,-36 22,-37 28,-26 38,-18 34,-5 39,8 28,17 24,29 11,28 0,35 -11,28 -24,29 -28,17 -39,8 -34,-5 -38,-18 -28,-26 -22,-37 -10,-36";
+
+function octagon(radius: number) {
+  return Array.from({ length: 8 }, (_, i) => {
+    const rad = ((i * 45 + 22.5) * Math.PI) / 180;
+    return `${(radius * Math.cos(rad)).toFixed(2)},${(radius * Math.sin(rad)).toFixed(2)}`;
+  }).join(" ");
+}
+
+const SEAL_DISC = octagon(27);
+const SEAL_BOSS = octagon(21);
+const SEAL_EMBLEM = Array.from({ length: 16 }, (_, i) => {
+  const radius = i % 2 === 0 ? 12 : 4.6;
+  const rad = ((i * 22.5 - 90) * Math.PI) / 180;
+  return `${(radius * Math.cos(rad)).toFixed(2)},${(radius * Math.sin(rad)).toFixed(2)}`;
+}).join(" ");
+
+const SEAL_CRACKS = [
+  { path: "M -26 -12 L -14 -6 L -10 4 L -2 2 L 0 14 L -6 27", shards: ["-34,22 -28,18 -30,28", "-22,34 -17,29 -15,36"] },
+  { path: "M 24 -18 L 12 -8 L 14 2 L 4 6 L 10 16 L 6 27", shards: ["30,24 37,20 35,30", "18,36 23,31 26,38"] }
+];
+
+const WaxSeal: React.FC<{ stage: number }> = ({ stage }) => (
+  <svg viewBox="-48 -48 96 96" className="h-[88px] w-[88px]" aria-hidden="true">
+    <g key={stage} className={stage > 0 ? "anim-jolt" : undefined}>
+      <polygon points={SEAL_DRIP} fill="#7E191E" stroke="#0B1628" strokeWidth="2" strokeLinejoin="round" />
+      <polygon points={SEAL_DISC} fill="#B8282E" stroke="#0B1628" strokeWidth="1.5" />
+      {/* Lit upper-left bevel of the raised rim */}
+      <polygon points="-24.9,-10.3 -10.3,-24.9 10.3,-24.9 7.9,-19.4 -7.9,-19.4 -19.4,-7.9" fill="#D4454B" opacity="0.7" />
+      <polygon points={SEAL_BOSS} fill="#A3232A" stroke="#7E191E" strokeWidth="1.5" />
+      <polygon points={SEAL_EMBLEM} fill="#E5A024" stroke="#0B1628" strokeWidth="0.8" />
+      <circle r="2.4" fill="#7E191E" />
+
+      {SEAL_CRACKS.slice(0, stage).map((crack, i) => (
+        <g key={i}>
+          <path d={crack.path} fill="none" stroke="#060D18" strokeWidth="2.6" strokeLinejoin="miter" strokeLinecap="square" />
+          <path d={crack.path} fill="none" stroke="#F4E7CE" strokeOpacity="0.55" strokeWidth="0.6" transform="translate(0.9, -0.9)" />
+          {crack.shards.map((pts) => (
+            <polygon key={pts} points={pts} fill="#B8282E" stroke="#0B1628" strokeWidth="0.8" />
+          ))}
+        </g>
+      ))}
+    </g>
+  </svg>
+);
+
+/* ── Two-pan brass balance scale ─────────────────────────────────────────
+ * The beam rotates about the pivot. The pans do not rotate: each one is
+ * translated to the end of the beam so it always hangs plumb.
+ */
+const PIVOT = { x: 140, y: 46 };
+const ARM_LENGTH = 92;
+const HANG_DEPTH = 46;
+const SPRING_EASE = "cubic-bezier(0.34, 1.56, 0.64, 1)";
+const SCALE_MOTION = `transform 420ms ${SPRING_EASE}`;
+
+const INDEX_TICKS = [-30, -20, -10, 0, 10, 20, 30].map((deg) => {
+  const rad = ((deg - 90) * Math.PI) / 180;
+  const outer = 28;
+  const inner = deg === 0 ? 21 : 24;
+  return { deg, x1: inner * Math.cos(rad), y1: inner * Math.sin(rad), x2: outer * Math.cos(rad), y2: outer * Math.sin(rad) };
+});
+
+const PanHanger: React.FC<{ x: number; y: number; children?: React.ReactNode }> = ({ x, y, children }) => (
+  <g style={{ transform: `translate(${x}px, ${y}px)`, transition: SCALE_MOTION }}>
+    <g stroke="#E5A024" strokeWidth="1.2">
+      <line x1="0" y1="0" x2="-22" y2={HANG_DEPTH} />
+      <line x1="0" y1="0" x2="22" y2={HANG_DEPTH} />
+    </g>
+    <circle r="2.6" fill="#060D18" stroke="#F7C65E" strokeWidth="1.2" />
+    <path d={`M -26 ${HANG_DEPTH} L 26 ${HANG_DEPTH} L 18 ${HANG_DEPTH + 8} L -18 ${HANG_DEPTH + 8} Z`} fill="#E5A024" stroke="#060D18" strokeWidth="1" />
+    <line x1="-26" y1={HANG_DEPTH} x2="26" y2={HANG_DEPTH} stroke="#F7C65E" strokeWidth="1.4" />
+    {children}
+  </g>
+);
+
+const BalanceScale: React.FC<{
+  chestLabel: string;
+  counterWeight: number;
+  beamAngle: number;
+  weightBlocks: number;
+  isBalanced: boolean;
+}> = ({ chestLabel, counterWeight, beamAngle, weightBlocks, isBalanced }) => {
+  const rad = (beamAngle * Math.PI) / 180;
+  const leftEnd = { x: PIVOT.x - ARM_LENGTH * Math.cos(rad), y: PIVOT.y - ARM_LENGTH * Math.sin(rad) };
+  const rightEnd = { x: PIVOT.x + ARM_LENGTH * Math.cos(rad), y: PIVOT.y + ARM_LENGTH * Math.sin(rad) };
+
+  return (
+    <svg viewBox="0 0 280 150" className="mx-auto mt-2 h-36 w-full max-w-xs" aria-hidden="true">
+      <defs>
+        <radialGradient id="scale-balance-glow">
+          <stop offset="0%" stopColor="#F7C65E" stopOpacity="0.55" />
+          <stop offset="100%" stopColor="#E5A024" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+
+      {isBalanced && (
+        <g transform={`translate(${PIVOT.x}, ${PIVOT.y + 20})`}>
+          <g className="anim-lantern">
+            <ellipse rx="120" ry="62" fill="url(#scale-balance-glow)" />
+          </g>
+        </g>
+      )}
+
+      {/* Stepped plinth and fluted pillar */}
+      <polygon points="84,146 196,146 186,137 94,137" fill="#12213A" stroke="#E5A024" strokeWidth="1.2" />
+      <polygon points="98,137 182,137 174,129 106,129" fill="#0B1628" stroke="#E5A024" strokeWidth="1.2" />
+      <rect x="134" y={PIVOT.y + 6} width="12" height={129 - PIVOT.y - 6} fill="#E5A024" />
+      <rect x="140" y={PIVOT.y + 6} width="6" height={129 - PIVOT.y - 6} fill="#B07A16" />
+      <line x1="137.5" y1={PIVOT.y + 12} x2="137.5" y2="124" stroke="#F7C65E" strokeWidth="0.8" />
+
+      {/* Fixed index arc above the pivot */}
+      <g transform={`translate(${PIVOT.x}, ${PIVOT.y})`}>
+        <path d="M -14 -24.2 A 28 28 0 0 1 14 -24.2" fill="none" stroke="#E5A024" strokeOpacity="0.6" strokeWidth="1" />
+        {INDEX_TICKS.map((t) => (
+          <line
+            key={t.deg}
+            x1={t.x1}
+            y1={t.y1}
+            x2={t.x2}
+            y2={t.y2}
+            stroke={t.deg === 0 ? (isBalanced ? "#F7C65E" : "#B8282E") : "#E5A024"}
+            strokeWidth={t.deg === 0 ? 1.8 : 0.9}
+          />
+        ))}
+      </g>
+
+      {/* Beam and pointer needle rotate together about the pivot */}
+      <g transform={`translate(${PIVOT.x}, ${PIVOT.y})`}>
+        <g style={{ transform: `rotate(${beamAngle}deg)`, transformBox: "view-box", transformOrigin: "0px 0px", transition: SCALE_MOTION }}>
+          <polygon
+            points={`${-ARM_LENGTH - 3},-1.6 -12,-4.2 12,-4.2 ${ARM_LENGTH + 3},-1.6 ${ARM_LENGTH + 3},1.6 12,4.2 -12,4.2 ${-ARM_LENGTH - 3},1.6`}
+            fill="#F4E7CE"
+            stroke="#060D18"
+            strokeWidth="0.8"
+          />
+          <line x1="0" y1="0" x2="0" y2="-22" stroke="#F4E7CE" strokeWidth="1.6" />
+          <polygon points="0,-26 -2.6,-20 2.6,-20" fill={isBalanced ? "#F7C65E" : "#B8282E"} />
+        </g>
+      </g>
+
+      {/* Knife-edge fulcrum and pivot cap */}
+      <polygon points={`${PIVOT.x},${PIVOT.y - 1} ${PIVOT.x - 8},${PIVOT.y + 10} ${PIVOT.x + 8},${PIVOT.y + 10}`} fill="#E5A024" stroke="#060D18" strokeWidth="1" />
+      <circle cx={PIVOT.x} cy={PIVOT.y} r="4.6" fill="#F4E7CE" stroke="#B8282E" strokeWidth="2" />
+
+      {/* Left pan: the chest under inspection */}
+      <PanHanger x={leftEnd.x} y={leftEnd.y}>
+        <g transform={`translate(0, ${HANG_DEPTH})`}>
+          <rect x="-15" y="-21" width="30" height="21" fill="#B8282E" stroke="#060D18" strokeWidth="1" />
+          <rect x="-15" y="-21" width="30" height="6" fill="#7E191E" stroke="#060D18" strokeWidth="1" />
+          <rect x="-10" y="-21" width="3" height="21" fill="#E5A024" opacity="0.85" />
+          <rect x="7" y="-21" width="3" height="21" fill="#E5A024" opacity="0.85" />
+          <text y="-4.5" textAnchor="middle" fill="#F4E7CE" fontSize="7" fontWeight="bold" fontFamily="monospace">
+            {chestLabel}
+          </text>
+        </g>
+      </PanHanger>
+
+      {/* Right pan: stacked brass counterweight blocks */}
+      <PanHanger x={rightEnd.x} y={rightEnd.y}>
+        {Array.from({ length: weightBlocks }).map((_, i) => {
+          const top = HANG_DEPTH - 5.5 * (i + 1);
+          const halfWidth = 13 - i * 1.2;
+          return (
+            <g key={i}>
+              <polygon
+                points={`${-halfWidth},${top + 5} ${halfWidth},${top + 5} ${halfWidth - 1.5},${top} ${-halfWidth + 1.5},${top}`}
+                fill={i % 2 === 0 ? "#F4E7CE" : "#DFCFAF"}
+                stroke="#060D18"
+                strokeWidth="0.8"
+              />
+              <line x1={-halfWidth + 2} y1={top + 1.2} x2={halfWidth - 2} y2={top + 1.2} stroke="#F7C65E" strokeWidth="0.6" />
+            </g>
+          );
+        })}
+        <text y={HANG_DEPTH + 20} textAnchor="middle" fill="#F7C65E" fontSize="11" fontWeight="bold" fontFamily="monospace">
+          {counterWeight}m
+        </text>
+      </PanHanger>
+    </svg>
+  );
+};
+
 export const TrayD: React.FC<Props> = ({ readOnly, solved, guidedMode, onPin }) => {
   const [peelStage, setPeelStage] = useState(0);
   const [weighedId, setWeighedId] = useState<string | null>(null);
@@ -38,37 +226,25 @@ export const TrayD: React.FC<Props> = ({ readOnly, solved, guidedMode, onPin }) 
 
   const isBalanced = activeChest ? counterWeight === activeChest.gross : false;
   const diff = activeChest ? activeChest.gross - counterWeight : 0;
-  // Positive diff -> left pan heavier -> beam tilts CCW (negative angle)
   const beamAngle = activeChest ? Math.max(-14, Math.min(14, -diff * 1.4)) : 0;
+  const weightBlocks = Math.min(6, Math.max(0, Math.ceil(counterWeight / 4)));
 
   return (
     <div className="space-y-4">
-      {/* 3-Tap Shattering SVG Crimson Wax Medallion */}
-      <div className="rounded-lg border border-amber-800/40 bg-[#F5EBD6] p-3 text-xs text-[#1A1410]">
+      {/* 3-Tap Fracturing Style-D Crimson Wax Seal */}
+      <div className="riso-card rounded-lg border-2 border-[#0B1628] bg-[#F4E7CE] p-3 text-xs text-[#0B1628]">
         <div className="flex items-center justify-between">
-          <h3 className="font-serif text-sm font-bold text-[#7A1F1F]">Artifact D2 · Intercepted Palace Memo</h3>
+          <h3 className="font-serif text-sm font-bold text-[#B8282E]">Artifact D2 · Intercepted Palace Memo</h3>
           {guidedMode && (
-            <span className="rounded bg-amber-900/15 px-2 py-0.5 text-[11px] font-semibold text-amber-950">
+            <span className="rounded bg-[#0B1628] px-2 py-0.5 font-mono text-[10px] font-bold text-[#E5A024]">
               Needs Tray C (Tare Rule)
             </span>
           )}
         </div>
         {peelStage < 3 ? (
-          <div className="mt-2 flex flex-col items-center rounded border border-dashed border-red-900/40 bg-red-950/10 p-3 text-center">
-            <svg viewBox="0 0 80 80" className="h-16 w-16">
-              <circle cx="40" cy="40" r="34" fill="#7A1F1F" stroke="#4A0E0E" strokeWidth="3" />
-              <circle cx="40" cy="40" r="24" fill="#992626" stroke="#D9A35E" strokeWidth="1" strokeDasharray="3 2" />
-              <text x="40" y="44" textAnchor="middle" fill="#F5EBD6" fontSize="11" fontWeight="bold" fontFamily="serif">
-                HEROD
-              </text>
-              {peelStage >= 1 && (
-                <path d="M 16 24 L 38 38 L 28 58" fill="none" stroke="#1A1410" strokeWidth="2.5" strokeLinecap="round" />
-              )}
-              {peelStage >= 2 && (
-                <path d="M 60 18 L 42 40 L 62 60" fill="none" stroke="#1A1410" strokeWidth="2.5" strokeLinecap="round" />
-              )}
-            </svg>
-            <p className="mt-1 text-xs font-semibold text-red-950">
+          <div className="mt-2 flex flex-col items-center rounded border-2 border-dashed border-[#B8282E]/50 bg-[#DFCFAF]/60 p-3 text-center">
+            <WaxSeal stage={peelStage} />
+            <p className="mt-1 text-xs font-bold text-[#7E191E]">
               Sealed with Quartermaster Wax ({peelStage}/3 fractures)
             </p>
             <button
@@ -78,7 +254,7 @@ export const TrayD: React.FC<Props> = ({ readOnly, solved, guidedMode, onPin }) 
                 sfx.play("wax");
                 setPeelStage((s) => Math.min(3, s + 1));
               }}
-              className="mt-2 rounded-full bg-[#7A1F1F] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#992626]"
+              className="mt-2 rounded-full bg-[#B8282E] px-4 py-1.5 text-xs font-bold text-[#F4E7CE] hover:bg-[#9E1F25]"
             >
               Crack Wax Seal
             </button>
@@ -86,15 +262,15 @@ export const TrayD: React.FC<Props> = ({ readOnly, solved, guidedMode, onPin }) 
         ) : (
           <p className="mt-1.5 italic">
             "Agent's Note: Our informant slipped a <strong>2-mina lead tracking plate</strong> into the false bottom of{" "}
-            <strong>one non-Gold chest</strong>. Weigh chests on the scale against Gate Customs tare weights{" "}
+            <strong>one non-Gold chest</strong>. Weigh chests on the balance scale against Gate Customs tare weights{" "}
             {guidedMode ? "(ask Tray C)" : ""} and pin its <strong>Escort Seal</strong>."
           </p>
         )}
       </div>
 
-      {/* Caravan Chests + Interactive Balance Scale */}
-      <div className="rounded-lg border border-amber-700/50 bg-[#1B1712] p-3">
-        <p className="text-xs font-bold uppercase tracking-wider text-amber-300">
+      {/* Caravan Chests + Animated Spring-Physics Brass Balance Scale */}
+      <div className="riso-card rounded-lg border-2 border-[#E5A024]/60 bg-[#12213A] p-3">
+        <p className="font-mono text-xs font-bold uppercase tracking-wider text-[#E5A024]">
           Artifact D1 · Balance Scale Tare Inspector (Tap chest to weigh)
         </p>
         <div className="mt-2 grid grid-cols-2 gap-2">
@@ -106,25 +282,25 @@ export const TrayD: React.FC<Props> = ({ readOnly, solved, guidedMode, onPin }) 
                 key={c.id}
                 type="button"
                 onClick={() => selectChest(c.id)}
-                className={`rounded border p-2 text-left text-xs transition ${
+                className={`rounded border-2 p-2 text-left text-xs transition ${
                   weighedId === c.id
-                    ? "border-amber-400 bg-amber-950/60 text-amber-100"
-                    : "border-stone-700 bg-[#251E18] text-stone-200"
+                    ? "border-[#E5A024] bg-[#060D18] text-[#F4E7CE]"
+                    : "border-[#F4E7CE]/20 bg-[#0B1628] text-[#DFCFAF]"
                 }`}
               >
                 <div className="flex justify-between font-mono font-bold">
                   <span>{c.id}</span>
-                  <span className="text-amber-400">{c.seal}</span>
+                  <span className="text-[#E5A024]">{c.seal}</span>
                 </div>
-                <div className="text-[11px] text-stone-300">{c.gift}</div>
-                <div className="mt-0.5 font-mono text-[10px] text-stone-400">
+                <div className="text-[11px] text-[#F4E7CE]">{c.gift}</div>
+                <div className="mt-0.5 font-mono text-[10px]">
                   Net: {c.net}m ·{" "}
                   {knownGross !== undefined ? (
-                    <span className="font-bold text-emerald-300">
+                    <span className="font-bold text-[#E5A024]">
                       Gross: {knownGross}m (Tare {tare}m)
                     </span>
                   ) : (
-                    <span className="text-amber-300/75">Gross: Unweighed</span>
+                    <span className="text-[#B8282E]">Gross: Unweighed</span>
                   )}
                 </div>
               </button>
@@ -134,14 +310,14 @@ export const TrayD: React.FC<Props> = ({ readOnly, solved, guidedMode, onPin }) 
 
         {/* SVG Two-Pan Brass Balance Scale */}
         {activeChest && (
-          <div className="mt-3 rounded-lg border border-amber-500/40 bg-[#120F0C] p-3">
+          <div className="mt-3 rounded-lg border-2 border-[#E5A024]/50 bg-[#060D18] p-3">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-mono font-bold text-amber-300">
+              <span className="font-mono font-bold text-[#E5A024]">
                 {activeChest.id} · {activeChest.gift}
               </span>
               <span
                 className={`rounded px-2 py-0.5 font-mono text-[11px] font-bold ${
-                  isBalanced ? "bg-emerald-900/70 text-emerald-300" : "bg-stone-800 text-amber-200"
+                  isBalanced ? "bg-[#E5A024] text-[#060D18]" : "bg-[#12213A] text-[#F4E7CE]"
                 }`}
               >
                 {isBalanced
@@ -152,33 +328,13 @@ export const TrayD: React.FC<Props> = ({ readOnly, solved, guidedMode, onPin }) 
               </span>
             </div>
 
-            <svg viewBox="0 0 280 120" className="mx-auto mt-2 h-28 w-full max-w-xs">
-              {/* Base & Pillar */}
-              <rect x="95" y="106" width="90" height="8" rx="3" fill="#8C6D32" />
-              <rect x="137" y="28" width="6" height="78" fill="#C59B47" />
-              <circle cx="140" cy="28" r="5" fill="#FBBF24" />
-
-              {/* Tilting Beam */}
-              <g transform={`rotate(${beamAngle} 140 28)`}>
-                <line x1="50" y1="28" x2="230" y2="28" stroke="#E2BE72" strokeWidth="4" strokeLinecap="round" />
-                {/* Left Pan (Chest) */}
-                <line x1="50" y1="28" x2="35" y2="70" stroke="#8C6D32" strokeWidth="1.5" />
-                <line x1="50" y1="28" x2="65" y2="70" stroke="#8C6D32" strokeWidth="1.5" />
-                <path d="M 28 70 Q 50 82 72 70 Z" fill="#C59B47" />
-                <rect x="38" y="54" width="24" height="16" rx="2" fill="#7A4924" stroke="#E2BE72" strokeWidth="1" />
-                <text x="50" y="65" textAnchor="middle" fill="#FAF3E3" fontSize="7.5" fontWeight="bold">
-                  CHEST
-                </text>
-
-                {/* Right Pan (Counterweights) */}
-                <line x1="230" y1="28" x2="215" y2="70" stroke="#8C6D32" strokeWidth="1.5" />
-                <line x1="230" y1="28" x2="245" y2="70" stroke="#8C6D32" strokeWidth="1.5" />
-                <path d="M 208 70 Q 230 82 252 70 Z" fill="#C59B47" />
-                <text x="230" y="63" textAnchor="middle" fill="#FCD34D" fontSize="11" fontWeight="bold" fontFamily="monospace">
-                  {counterWeight}m
-                </text>
-              </g>
-            </svg>
+            <BalanceScale
+              chestLabel={activeChest.id.replace("CHEST-", "C-")}
+              counterWeight={counterWeight}
+              beamAngle={beamAngle}
+              weightBlocks={weightBlocks}
+              isBalanced={isBalanced}
+            />
 
             {!readOnly && (
               <div className="mt-1 flex flex-wrap justify-center gap-1.5">
@@ -187,7 +343,7 @@ export const TrayD: React.FC<Props> = ({ readOnly, solved, guidedMode, onPin }) 
                     key={w}
                     type="button"
                     onClick={() => applyCounter(counterWeight + w)}
-                    className="rounded border border-amber-600/50 bg-[#251D15] px-2.5 py-1 font-mono text-xs font-bold text-amber-200 hover:bg-amber-900/50"
+                    className="rounded border border-[#E5A024]/50 bg-[#12213A] px-2.5 py-1 font-mono text-xs font-bold text-[#F4E7CE] hover:border-[#E5A024]"
                   >
                     +{w}m
                   </button>
@@ -195,14 +351,14 @@ export const TrayD: React.FC<Props> = ({ readOnly, solved, guidedMode, onPin }) 
                 <button
                   type="button"
                   onClick={() => applyCounter(0)}
-                  className="rounded border border-stone-600 bg-stone-900 px-2.5 py-1 text-xs font-bold text-stone-300"
+                  className="rounded border border-[#F4E7CE]/30 bg-[#0B1628] px-2.5 py-1 text-xs font-bold text-[#DFCFAF]"
                 >
                   Clear
                 </button>
                 <button
                   type="button"
                   onClick={() => applyCounter(activeChest.gross)}
-                  className="rounded bg-amber-500/85 px-2.5 py-1 text-xs font-bold text-black hover:bg-amber-400"
+                  className="rounded bg-[#E5A024] px-2.5 py-1 text-xs font-bold text-[#060D18] hover:bg-[#F7C65E]"
                 >
                   Balance
                 </button>
@@ -213,25 +369,25 @@ export const TrayD: React.FC<Props> = ({ readOnly, solved, guidedMode, onPin }) 
       </div>
 
       {/* Diegetic Tyrian Silver Coin Tariff Stamp */}
-      <div className="rounded-lg border border-amber-700/40 bg-[#231B14] p-3 text-amber-100">
-        <div className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
+      <div className="riso-card rounded-lg border-2 border-[#E5A024]/50 bg-[#12213A] p-3 text-[#F4E7CE]">
+        <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#E5A024]">
           {guidedMode ? "Share Aloud → Donor Note for Tray A (Census)" : "Caravan Moneychanger Tariff Stamp"}
         </div>
-        <p className="mt-1 text-xs text-stone-200">
-          <strong>4 BC Official Exchange Tariff:</strong> <strong>1 Tyrian Shekel = 4 Roman Denarii</strong>.
+        <p className="mt-1 text-xs text-[#DFCFAF]">
+          <strong>4 BC Official Exchange Tariff:</strong> <strong className="text-[#F4E7CE]">1 Tyrian Shekel = 4 Roman Denarii</strong>.
         </p>
       </div>
 
       {!solved && !readOnly && (
-        <div className="rounded-lg border border-amber-500/40 bg-[#251C16] p-3">
-          <label className="block text-xs font-bold uppercase tracking-wider text-amber-300">
+        <div className="riso-card rounded-lg border-2 border-[#E5A024] bg-[#12213A] p-3">
+          <label className="block font-mono text-xs font-bold uppercase tracking-wider text-[#E5A024]">
             Pin Compromised Chest Escort Seal
           </label>
           <div className="mt-2 flex gap-2">
             <select
               value={selectedSeal}
               onChange={(e) => setSelectedSeal(e.target.value)}
-              className="flex-1 rounded border border-amber-700 bg-[#140F0C] px-3 py-2 font-mono text-sm text-amber-100"
+              className="flex-1 rounded border border-[#E5A024]/50 bg-[#060D18] px-3 py-2 font-mono text-sm text-[#F4E7CE]"
             >
               <option value="">-- Select Escort Seal --</option>
               {CARAVAN_CHESTS.map((c) => (
@@ -244,7 +400,7 @@ export const TrayD: React.FC<Props> = ({ readOnly, solved, guidedMode, onPin }) 
               type="button"
               disabled={!selectedSeal}
               onClick={() => onPin(selectedSeal)}
-              className="rounded bg-[#7A1F1F] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#992626] disabled:opacity-40"
+              className="rounded bg-[#B8282E] px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#F4E7CE] hover:bg-[#9E1F25] disabled:opacity-40"
             >
               Pin
             </button>

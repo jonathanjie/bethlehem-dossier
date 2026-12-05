@@ -12,6 +12,167 @@ interface Props {
   onProjectBearing: (deg: number) => void;
 }
 
+/* ── Brass astrolabe face ────────────────────────────────────────────────
+ * Fixed parts: bezel, degree scale, ridge-beacon labels, alidade, hub.
+ * Moving part: the zodiac rete. Every zodiac pointer is drawn the same way,
+ * so the face never hints at which house or beacon is the answer.
+ */
+const C = 160; // centre of the 320x320 face
+
+function normalizeDeg(deg: number) {
+  return ((deg % 360) + 360) % 360;
+}
+
+/** Signed turn in the range (-180, 180] that takes `from` to `to`. */
+function shortestTurn(from: number, to: number) {
+  const delta = normalizeDeg(to - from);
+  return delta > 180 ? delta - 360 : delta;
+}
+
+function onFace(radius: number, degFromNorth: number) {
+  const rad = ((degFromNorth - 90) * Math.PI) / 180;
+  return { x: C + radius * Math.cos(rad), y: C + radius * Math.sin(rad) };
+}
+
+/** Graduation: hairline every 1°, short tick every 5°, beacon tick every 15°. */
+const GRADUATIONS = Array.from({ length: 360 }, (_, deg) => {
+  const isBeacon = deg % 15 === 0;
+  const isFive = deg % 5 === 0;
+  const innerRadius = isBeacon ? 111 : isFive ? 115 : 117.5;
+  return {
+    deg,
+    from: onFace(innerRadius, deg),
+    to: onFace(120, deg),
+    width: isBeacon ? 1.3 : isFive ? 0.8 : 0.4,
+    opacity: isBeacon ? 1 : isFive ? 0.75 : 0.4
+  };
+});
+
+/** Rete divider spokes sit half-way between zodiac houses. */
+const RETE_SPOKES = Array.from({ length: 12 }, (_, i) => ({
+  from: onFace(56, 15 + i * 30),
+  to: onFace(104, 15 + i * 30)
+}));
+
+/** Twelve-point star tracery inside the rete. */
+const RETE_TRACERY = Array.from({ length: 24 }, (_, i) => onFace(i % 2 === 0 ? 54 : 40, i * 15))
+  .map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`)
+  .join(" ");
+
+const AstrolabeFace: React.FC<{ rotation: number; isDragging: boolean }> = ({ rotation, isDragging }) => (
+  <>
+    <defs>
+      <radialGradient id="astro-brass" cx="40%" cy="35%" r="75%">
+        <stop offset="0%" stopColor="#16284A" />
+        <stop offset="100%" stopColor="#060D18" />
+      </radialGradient>
+    </defs>
+
+    {/* Bezel: double brass rim */}
+    <circle cx={C} cy={C} r="156" fill="url(#astro-brass)" stroke="#E5A024" strokeWidth="2.5" />
+    <circle cx={C} cy={C} r="149" fill="none" stroke="#E5A024" strokeOpacity="0.35" strokeWidth="0.8" />
+    <circle cx={C} cy={C} r="120" fill="#0B1628" stroke="#E5A024" strokeOpacity="0.7" strokeWidth="1.2" />
+
+    {/* Degree graduation scale */}
+    <g stroke="#E5A024">
+      {GRADUATIONS.map((g) => (
+        <line key={g.deg} x1={g.from.x} y1={g.from.y} x2={g.to.x} y2={g.to.y} strokeWidth={g.width} strokeOpacity={g.opacity} />
+      ))}
+    </g>
+
+    {/* Ridge beacon labels on the fixed horizon ring */}
+    {ASTROLABE_BEACONS.map((b) => {
+      const label = onFace(134, b.deg);
+      return (
+        <g key={b.deg}>
+          <text x={label.x} y={label.y - 3} textAnchor="middle" fill="#F4E7CE" fontSize="7.2" fontWeight="bold">
+            {b.deg}°
+          </text>
+          <text x={label.x} y={label.y + 6} textAnchor="middle" fill="#E5A024" fontSize="6.8" fontFamily="monospace">
+            {b.code}
+          </text>
+        </g>
+      );
+    })}
+
+    {/* Fixed fiducial at 0°: the offset reading index */}
+    <polygon points={`${C},${C - 145} ${C - 5},${C - 154} ${C + 5},${C - 154}`} fill="#B8282E" stroke="#060D18" strokeWidth="0.8" />
+
+    {/* Rotating zodiac rete */}
+    <g
+      style={{
+        transform: `rotate(${rotation}deg)`,
+        transformBox: "view-box",
+        transformOrigin: `${C}px ${C}px`,
+        transition: `transform ${isDragging ? 140 : 460}ms cubic-bezier(0.34, 1.56, 0.64, 1)`
+      }}
+    >
+      <circle cx={C} cy={C} r="106" fill="#12213A" stroke="#F4E7CE" strokeWidth="2" />
+      <circle cx={C} cy={C} r="101" fill="none" stroke="#F4E7CE" strokeOpacity="0.18" strokeWidth="0.8" />
+      <g stroke="#E5A024" strokeOpacity="0.35" strokeWidth="0.9">
+        {RETE_SPOKES.map((s, i) => (
+          <line key={i} x1={s.from.x} y1={s.from.y} x2={s.to.x} y2={s.to.y} />
+        ))}
+      </g>
+      <circle cx={C} cy={C} r="56" fill="#0B1628" stroke="#E5A024" strokeWidth="1" />
+      <polygon points={RETE_TRACERY} fill="none" stroke="#E5A024" strokeOpacity="0.4" strokeWidth="0.8" />
+
+      {ZODIAC_HOUSES.map((z) => {
+        const tip = onFace(106, z.baseDeg);
+        const baseLeft = onFace(97, z.baseDeg - 3.2);
+        const baseRight = onFace(97, z.baseDeg + 3.2);
+        const label = onFace(80, z.baseDeg);
+        return (
+          <g key={z.code}>
+            <polygon
+              points={`${tip.x},${tip.y} ${baseLeft.x},${baseLeft.y} ${baseRight.x},${baseRight.y}`}
+              fill="#B8282E"
+              stroke="#060D18"
+              strokeWidth="0.6"
+            />
+            <text x={label.x} y={label.y - 3} textAnchor="middle" dominantBaseline="middle" fill="#F4E7CE" fontSize="8.2" fontWeight="bold">
+              {z.code}
+            </text>
+            <text x={label.x} y={label.y + 6} textAnchor="middle" dominantBaseline="middle" fill="#DFCFAF" fontSize="6.2">
+              {z.name}
+            </text>
+          </g>
+        );
+      })}
+    </g>
+
+    {/* Fixed alidade: open sighting rule with pinhole vanes at each end */}
+    <g fill="none" stroke="#E5A024" strokeOpacity="0.45" strokeWidth="0.9">
+      <line x1={C - 3} y1={C - 108} x2={C - 3} y2={C - 38} />
+      <line x1={C + 3} y1={C - 108} x2={C + 3} y2={C - 38} />
+      <line x1={C - 3} y1={C + 38} x2={C - 3} y2={C + 108} />
+      <line x1={C + 3} y1={C + 38} x2={C + 3} y2={C + 108} />
+    </g>
+    <g fill="#060D18" stroke="#E5A024" strokeWidth="1">
+      <rect x={C - 5} y={C - 114} width="10" height="7" />
+      <rect x={C - 5} y={C + 107} width="10" height="7" />
+    </g>
+    <circle cx={C} cy={C - 110.5} r="1.3" fill="#F7C65E" />
+    <circle cx={C} cy={C + 110.5} r="1.3" fill="#F7C65E" />
+
+    {/* Hub with sighting reticle. It shows only the ring offset, never an azimuth. */}
+    <circle cx={C} cy={C} r="36" fill="#060D18" stroke="#E5A024" strokeWidth="2" />
+    <circle cx={C} cy={C} r="31" fill="none" stroke="#E5A024" strokeOpacity="0.3" strokeWidth="0.6" strokeDasharray="1 2.6" />
+    <g stroke="#B8282E" strokeWidth="1.8" strokeLinecap="square">
+      <line x1={C} y1={C - 36} x2={C} y2={C - 27} />
+      <line x1={C} y1={C + 27} x2={C} y2={C + 36} />
+      <line x1={C - 36} y1={C} x2={C - 29} y2={C} />
+      <line x1={C + 29} y1={C} x2={C + 36} y2={C} />
+    </g>
+    <text x={C} y={C - 5} textAnchor="middle" fill="#E5A024" fontSize="7.4" fontWeight="bold" letterSpacing="1">
+      RING OFFSET
+    </text>
+    <text x={C} y={C + 11} textAnchor="middle" fill="#F4E7CE" fontSize="13" fontWeight="bold" fontFamily="monospace">
+      {normalizeDeg(rotation)}°
+    </text>
+  </>
+);
+
 export const TrayB: React.FC<Props> = ({
   readOnly,
   solved,
@@ -45,19 +206,26 @@ export const TrayB: React.FC<Props> = ({
     updateRotation(angleDeg);
   };
 
-  const le5Az = (120 + rotation) % 360;
   const ta2Az = (30 + rotation) % 360;
+
+  // Keep an unwrapped angle so a step from 345° to 0° turns 15° forward,
+  // not 345° backward. Adjusting state during render is React's documented
+  // pattern for deriving state from a changed prop.
+  const [displayRotation, setDisplayRotation] = useState(rotation);
+  if (normalizeDeg(displayRotation) !== rotation) {
+    setDisplayRotation(displayRotation + shortestTurn(normalizeDeg(displayRotation), rotation));
+  }
 
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-amber-700/50 bg-[#1B1712] p-3">
+      <div className="riso-card rounded-lg border-2 border-[#E5A024]/60 bg-[#12213A] p-3">
         <div className="mb-2 flex items-center justify-between gap-2">
-          <h3 className="font-serif text-sm font-bold text-amber-300">
+          <h3 className="font-serif text-sm font-bold text-[#E5A024]">
             {flippedBack ? "Astrolabe Backplate · Night Watches" : "Artifact B1 · Brass Astrolabe"}
           </h3>
           <div className="flex items-center gap-1.5">
             {guidedMode && !flippedBack && (
-              <span className="rounded bg-amber-400/20 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+              <span className="rounded bg-[#060D18] px-2 py-0.5 font-mono text-[10px] font-bold text-[#E5A024]">
                 Needs Tray A (195°)
               </span>
             )}
@@ -67,7 +235,7 @@ export const TrayB: React.FC<Props> = ({
                 sfx.play("click");
                 setFlippedBack((v) => !v);
               }}
-              className="rounded border border-amber-500/50 bg-amber-950/60 px-2.5 py-1 text-[11px] font-bold text-amber-200 hover:bg-amber-900/70"
+              className="rounded border-2 border-[#E5A024] bg-[#0B1628] px-2.5 py-1 text-[11px] font-bold text-[#F4E7CE] hover:bg-[#E5A024] hover:text-[#060D18]"
             >
               {flippedBack ? "Flip to Front Star-Ring" : "Flip Astrolabe Over"}
             </button>
@@ -89,93 +257,11 @@ export const TrayB: React.FC<Props> = ({
               onPointerUp={() => {
                 dragging.current = false;
               }}
+              onPointerCancel={() => {
+                dragging.current = false;
+              }}
             >
-              {/* Outer Fixed Horizon Ring */}
-              <circle cx="160" cy="160" r="152" fill="#14110E" stroke="#C59B47" strokeWidth="2.5" />
-              <circle cx="160" cy="160" r="112" fill="#211A13" stroke="#8C6D32" strokeWidth="1.5" />
-
-              {ASTROLABE_BEACONS.map((b) => {
-                const rad = ((b.deg - 90) * Math.PI) / 180;
-                const tx = 160 + 132 * Math.cos(rad);
-                const ty = 160 + 132 * Math.sin(rad);
-                const tickInX = 160 + 112 * Math.cos(rad);
-                const tickInY = 160 + 112 * Math.sin(rad);
-                const tickOutX = 160 + 117 * Math.cos(rad);
-                const tickOutY = 160 + 117 * Math.sin(rad);
-                return (
-                  <g key={b.deg}>
-                    <line x1={tickInX} y1={tickInY} x2={tickOutX} y2={tickOutY} stroke="#8C6D32" strokeWidth="1" />
-                    <text
-                      x={tx}
-                      y={ty - 3}
-                      textAnchor="middle"
-                      fill="#E6D8C3"
-                      fontSize="7.2"
-                      fontWeight="bold"
-                    >
-                      {b.deg}°
-                    </text>
-                    <text
-                      x={tx}
-                      y={ty + 6}
-                      textAnchor="middle"
-                      fill="#B5A184"
-                      fontSize="6.8"
-                      fontFamily="monospace"
-                    >
-                      {b.code}
-                    </text>
-                  </g>
-                );
-              })}
-
-              {/* Inner Rotatable Zodiac Ring (no pre-highlighted answer houses!) */}
-              <g transform={`rotate(${rotation} 160 160)`}>
-                <circle cx="160" cy="160" r="103" fill="#2A2016" stroke="#E2BE72" strokeWidth="2" />
-                <circle cx="160" cy="160" r="54" fill="#17120D" stroke="#8C6D32" strokeWidth="1" />
-                {ZODIAC_HOUSES.map((z) => {
-                  const rad = ((z.baseDeg - 90) * Math.PI) / 180;
-                  const zx = 160 + 78 * Math.cos(rad);
-                  const zy = 160 + 78 * Math.sin(rad);
-                  const ptrX = 160 + 99 * Math.cos(rad);
-                  const ptrY = 160 + 99 * Math.sin(rad);
-                  return (
-                    <g key={z.code}>
-                      <circle cx={ptrX} cy={ptrY} r="2" fill="#C59B47" />
-                      <text
-                        x={zx}
-                        y={zy - 3}
-                        textAnchor="middle"
-                        dominantBaseline="middle"
-                        fill="#EFE2CA"
-                        fontSize="8.2"
-                        fontWeight="bold"
-                      >
-                        {z.code}
-                      </text>
-                      <text
-                        x={zx}
-                        y={zy + 6}
-                        textAnchor="middle"
-                        dominantBaseline="middle"
-                        fill="#A79476"
-                        fontSize="6.2"
-                      >
-                        {z.name}
-                      </text>
-                    </g>
-                  );
-                })}
-              </g>
-
-              {/* Clean Brass Hub Sighting Reticle (no answer azimuth spoilers) */}
-              <circle cx="160" cy="160" r="36" fill="#140F0B" stroke="#C59B47" strokeWidth="1.5" />
-              <text x="160" y="156" textAnchor="middle" fill="#E2BE72" fontSize="8.5" fontWeight="bold" letterSpacing="1">
-                RING OFFSET
-              </text>
-              <text x="160" y="170" textAnchor="middle" fill="#F5EBD6" fontSize="13" fontWeight="bold" fontFamily="monospace">
-                {rotation}°
-              </text>
+              <AstrolabeFace rotation={displayRotation} isDragging={dragging.current} />
             </svg>
 
             {!readOnly && (
@@ -183,76 +269,76 @@ export const TrayB: React.FC<Props> = ({
                 <button
                   type="button"
                   onClick={() => updateRotation(rotation - 15)}
-                  className="rounded border border-amber-700 bg-[#261D15] px-3 py-1.5 text-xs font-bold text-amber-200"
+                  className="rounded border border-[#E5A024]/60 bg-[#060D18] px-3 py-1.5 text-xs font-bold text-[#F4E7CE] hover:border-[#E5A024]"
                 >
                   −15° CCW
                 </button>
                 <button
                   type="button"
                   onClick={() => updateRotation(rotation + 15)}
-                  className="rounded border border-amber-700 bg-[#261D15] px-3 py-1.5 text-xs font-bold text-amber-200"
+                  className="rounded border border-[#E5A024]/60 bg-[#060D18] px-3 py-1.5 text-xs font-bold text-[#F4E7CE] hover:border-[#E5A024]"
                 >
                   +15° CW
                 </button>
                 <button
                   type="button"
                   onClick={() => onProjectBearing(ta2Az)}
-                  className="rounded bg-amber-600/90 px-3 py-1.5 text-xs font-bold text-black hover:bg-amber-500"
+                  className="rounded bg-[#E5A024] px-3 py-1.5 text-xs font-bold text-[#060D18] hover:bg-[#F7C65E]"
                 >
-                  Pulse Beacon Sighting (LE-5 @ {le5Az}°)
+                  Pulse Beacon Sighting
                 </button>
               </div>
             )}
           </div>
         ) : (
-          <div className="rounded-lg border border-amber-600/40 bg-gradient-to-br from-[#2C2115] to-[#140F0B] p-4 text-xs text-amber-100">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
+          <div className="rounded-lg border-2 border-[#E5A024]/50 bg-[#060D18] p-4 text-xs text-[#F4E7CE]">
+            <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#E5A024]">
               Engraved Brass Backplate · Judean Night Watches
             </div>
-            <p className="mt-1 text-[11px] text-stone-300">
+            <p className="mt-1 text-[11px] text-[#DFCFAF]">
               {guidedMode
                 ? "Share Aloud with Tray C: Convert Hebrew Night Watches into Roman Hours."
                 : "Jerusalem Temple Sentry Standard — Conversion Table"}
             </p>
             <div className="mt-3 space-y-2">
               {HEBREW_WATCHES.map((w) => (
-                <div key={w.code} className="flex items-center justify-between rounded border border-amber-700/40 bg-black/35 px-3 py-2">
+                <div key={w.code} className="flex items-center justify-between rounded border border-[#E5A024]/40 bg-[#12213A] px-3 py-2">
                   <div>
-                    <div className="font-bold text-amber-200">{w.label}</div>
-                    <div className="text-[10px] text-stone-400">{w.clock}</div>
+                    <div className="font-bold text-[#F4E7CE]">{w.label}</div>
+                    <div className="text-[10px] text-[#DFCFAF]">{w.clock}</div>
                   </div>
-                  <span className="font-mono text-xs font-bold text-amber-300">{w.horae}</span>
+                  <span className="font-mono text-xs font-bold text-[#E5A024]">{w.horae}</span>
                 </div>
               ))}
             </div>
-            <p className="mt-2.5 text-[11px] text-stone-300">
+            <p className="mt-2.5 text-[11px] text-[#DFCFAF]">
               Sunset = 18:00 (Hora I). Each Roman Hour = 60 min. Dawn = Hora XII (05:00).
             </p>
           </div>
         )}
       </div>
 
-      <div className="rounded-lg border border-amber-800/40 bg-[#F5EBD6] p-3 text-xs text-[#1A1410]">
-        <p className="font-serif font-bold text-[#7A1F1F]">Artifacts B2 &amp; B3 · Scroll of the Scepter &amp; Ephemeris</p>
+      <div className="riso-card rounded-lg border-2 border-[#0B1628] bg-[#F4E7CE] p-3 text-xs text-[#0B1628]">
+        <p className="font-serif font-bold text-[#B8282E]">Artifacts B2 &amp; B3 · Scroll of the Scepter &amp; Ephemeris</p>
         <p className="mt-1">
           Rotate the Zodiac Ring until <strong>LE-5 (Lion)</strong> aligns with the <strong>true Azimuth of Bethlehem Ridge</strong> from Jerusalem
           {guidedMode ? <em> (ask Tray A)</em> : ""}. Then read the outer Ridge Beacon at <strong>exact quadrature: 90° counter-clockwise</strong> from LE-5, directly above <strong>TA-2 (Bull)</strong>.
         </p>
-        <p className="mt-1.5 text-[11px] italic text-stone-700">
+        <p className="mt-1.5 text-[11px] italic text-[#0B1628]/75">
           Emergency Protocol: Our caravan will ONLY trust a courier lighting the verified Ridge Beacon on its aligned bearing.
         </p>
       </div>
 
       {!solved && !readOnly && (
-        <div className="rounded-lg border border-amber-500/40 bg-[#251C16] p-3">
-          <label className="block text-xs font-bold uppercase tracking-wider text-amber-300">
+        <div className="riso-card rounded-lg border-2 border-[#E5A024] bg-[#12213A] p-3">
+          <label className="block font-mono text-xs font-bold uppercase tracking-wider text-[#E5A024]">
             Pin Verified Ridge Beacon Code
           </label>
           <div className="mt-2 flex gap-2">
             <select
               value={selectedBeacon}
               onChange={(e) => setSelectedBeacon(e.target.value)}
-              className="flex-1 rounded border border-amber-700 bg-[#140F0C] px-3 py-2 font-mono text-sm text-amber-100"
+              className="flex-1 rounded border border-[#E5A024]/50 bg-[#060D18] px-3 py-2 font-mono text-sm text-[#F4E7CE]"
             >
               <option value="">-- Select Ridge Beacon --</option>
               {ASTROLABE_BEACONS.map((b) => (
@@ -265,7 +351,7 @@ export const TrayB: React.FC<Props> = ({
               type="button"
               disabled={!selectedBeacon}
               onClick={() => onPin(selectedBeacon)}
-              className="rounded bg-[#7A1F1F] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#992626] disabled:opacity-40"
+              className="rounded bg-[#B8282E] px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#F4E7CE] hover:bg-[#9E1F25] disabled:opacity-40"
             >
               Pin
             </button>

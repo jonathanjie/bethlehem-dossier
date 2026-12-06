@@ -312,5 +312,13 @@ export const HISTORICITY_CARDS = [
       "In a world without banks, lightweight high-value goods funded Joseph and Mary's sudden flight into Egypt as refugees. Yet every ancient reader also knew their triple symbolism: Gold for royalty, Frankincense for temple worship, and Myrrh—a bitter resin used to embalm the dead.",
     meaning:
       "Practical provision for a fleeing child, paired with a quiet foreshadowing of a king whose power would be defined by giving himself away."
+  },
+  {
+    title: "6. Over Dessert — A Question for the Table",
+    myth: "Once the dossier closes, the Christmas story belongs safely behind glass two thousand years ago.",
+    history:
+      "Notice how every historical detail tonight pointed the same direction: an obscure census, shepherds on the night shift, eastern outsiders, and a hurried midnight flight. None of the powerful actors in Jerusalem controlled the opening chapter.",
+    meaning:
+      "If you had been on night watch in Bethlehem, what detail from tonight's evidence would have been hardest to ignore — and what stays with you this season?"
   }
 ];

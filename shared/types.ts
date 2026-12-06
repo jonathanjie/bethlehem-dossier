@@ -73,6 +73,8 @@ export interface RoomState {
   storySlide: StorySlideState | null;
   /** Synced index for closing Historicity Debrief */
   debriefCardIdx: number;
+  /** Elapsed mission time (ms) captured when Act 3 completes */
+  completedElapsedMs: number | null;
 }
 
 export type HostAction =
@@ -93,6 +95,8 @@ export type HostAction =
 
 export type ClientMessage =
   | { type: "JOIN_ROOM"; playerId: string; name: string; role: "host" | "player" }
+  | { type: "RENAME_PLAYER"; playerId: string; name: string }
+  | { type: "HOST_KICK_PLAYER"; targetPlayerId: string }
   | { type: "CLAIM_TRAY"; playerId: string; tray: TrayId }
   | { type: "RELEASE_TRAY"; playerId: string; tray: TrayId }
   | { type: "PROJECT_BEARING"; playerId: string; bearingDeg: number }

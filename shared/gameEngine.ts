@@ -11,7 +11,7 @@ import {
 
 export const DEFAULT_DURATION_MS = 55 * 60 * 1000;
 
-export type SfxKind = "pin" | "click" | "wax" | "twist" | "beacon" | "victory" | "error";
+export type SfxKind = "pin" | "click" | "wax" | "twist" | "beacon" | "victory" | "error" | "stamp" | "slide";
 
 export interface ReduceResult {
   state: RoomState;
@@ -53,7 +53,8 @@ export function createInitialState(roomCode: string): RoomState {
     astrolabeRotationDeg: 0,
     cipherDials: [0, 0, 0, 0],
     storySlide: null,
-    debriefCardIdx: 0
+    debriefCardIdx: 0,
+    completedElapsedMs: null
   };
 }
 
@@ -65,13 +66,22 @@ function getDeckForPhase(phase: RoomPhase): StoryDeckId | null {
   return null;
 }
 
-function completeAct3IfReady(state: RoomState): RoomState {
+function completeAct3IfReady(state: RoomState, now = Date.now()): RoomState {
   const e = state.escapeState;
   if (e.magiRerouted && e.pathLocked && e.giftSealLocked) {
+    const remainingMs = state.paused
+      ? state.remainingMsWhenPaused
+      : state.timerEndsAt
+        ? Math.max(0, state.timerEndsAt - now)
+        : 0;
+    const completedElapsedMs = Math.max(0, DEFAULT_DURATION_MS - remainingMs);
     return {
       ...state,
       phase: "DEBRIEF_HISTORICITY",
       paused: true,
+      remainingMsWhenPaused: remainingMs,
+      timerEndsAt: null,
+      completedElapsedMs,
       lastCaption: SCRIPTS.closingVictory,
       storySlide: { deckId: "ESCAPE_VICTORY", index: 0, resumePhase: "DEBRIEF_HISTORICITY" },
       debriefCardIdx: 0
@@ -102,6 +112,45 @@ export function reduceRoomMessage(state: RoomState, msg: ClientMessage, now = Da
       };
     }
     return { state };
+  }
+
+  if (msg.type === "RENAME_PLAYER") {
+    const existing = state.players[msg.playerId];
+    if (!existing) return { state };
+    const cleanName = msg.name.trim().slice(0, 24) || "Analyst";
+    return {
+      state: {
+        ...state,
+        players: {
+          ...state.players,
+          [msg.playerId]: {
+            ...existing,
+            name: cleanName
+          }
+        }
+      },
+      sfx: "click"
+    };
+  }
+
+  if (msg.type === "HOST_KICK_PLAYER") {
+    if (!state.players[msg.targetPlayerId]) return { state };
+    const nextPlayers = { ...state.players };
+    delete nextPlayers[msg.targetPlayerId];
+    const nextOwners = { ...state.trayOwners };
+    (["A", "B", "C", "D"] as TrayId[]).forEach((t) => {
+      if (nextOwners[t] === msg.targetPlayerId) {
+        nextOwners[t] = null;
+      }
+    });
+    return {
+      state: {
+        ...state,
+        players: nextPlayers,
+        trayOwners: nextOwners
+      },
+      sfx: "click"
+    };
   }
 
   if (msg.type === "CLAIM_TRAY") {
@@ -283,7 +332,7 @@ export function reduceRoomMessage(state: RoomState, msg: ClientMessage, now = Da
       lastCaption: res.message
     };
     const beforePhase = next.phase;
-    next = completeAct3IfReady(next);
+    next = completeAct3IfReady(next, now);
     if (next.phase === beforePhase) {
       next = {
         ...next,
@@ -316,7 +365,7 @@ export function reduceRoomMessage(state: RoomState, msg: ClientMessage, now = Da
       },
       lastCaption: res.message
     };
-    next = completeAct3IfReady(next);
+    next = completeAct3IfReady(next, now);
     return {
       state: next,
       feedback: { playerId: msg.playerId, ok: true, message: res.message },
@@ -342,7 +391,7 @@ export function reduceRoomMessage(state: RoomState, msg: ClientMessage, now = Da
       },
       lastCaption: res.message
     };
-    next = completeAct3IfReady(next);
+    next = completeAct3IfReady(next, now);
     return {
       state: next,
       feedback: { playerId: msg.playerId, ok: true, message: res.message },
@@ -458,6 +507,26 @@ export function reduceRoomMessage(state: RoomState, msg: ClientMessage, now = Da
       if (idx < order.length - 1) {
         const nextPhase = order[idx + 1];
         const deck = getDeckForPhase(nextPhase);
+        if (nextPhase === "DEBRIEF_HISTORICITY") {
+          const remainingMs = state.paused
+            ? state.remainingMsWhenPaused
+            : state.timerEndsAt
+              ? Math.max(0, state.timerEndsAt - now)
+              : 0;
+          const completedElapsedMs = state.completedElapsedMs ?? Math.max(0, DEFAULT_DURATION_MS - remainingMs);
+          return {
+            state: {
+              ...state,
+              phase: nextPhase,
+              paused: true,
+              remainingMsWhenPaused: remainingMs,
+              timerEndsAt: null,
+              completedElapsedMs,
+              debriefCardIdx: 0,
+              storySlide: deck ? { deckId: deck, index: 0, resumePhase: nextPhase } : null
+            }
+          };
+        }
         return {
           state: {
             ...state,

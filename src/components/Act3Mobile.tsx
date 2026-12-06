@@ -153,67 +153,83 @@ export const Act3Mobile: React.FC<Props> = ({
           <div className="overflow-hidden rounded-md border-2 border-[#060D18] shadow-[3px_3px_0_#060D18]">
             <RidgeBeaconSvg flame={beaconSignal.flame} pulse={beaconSignal.pulse} lit={beaconLit} />
           </div>
-          <select
-            value={road}
-            onChange={(e) => setRoad(e.target.value)}
-            className="w-full rounded border border-[#E5A024]/40 bg-[#060D18] p-2 font-mono text-[#F4E7CE]"
-          >
-            <option value="">-- Select Return Road --</option>
-            {MAGI_ROADS.map((r) => (
-              <option key={r.code} value={r.code}>
-                {r.code} · {r.name} ({r.bearing}, {r.beacon}) — {r.status}
-              </option>
-            ))}
-          </select>
-          <div role="group" aria-label="Flame colour" className="grid grid-cols-3 gap-2">
-            {FLAME_OPTIONS.map((option) => {
-              const selected = flame === option.flame;
-              return (
-                <button
-                  key={option.flame}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => {
-                    sfx.play("click");
-                    setFlame(selected ? "" : option.flame);
-                  }}
-                  className={`flex flex-col items-center rounded-lg border-2 px-1 pb-1.5 pt-1 transition ${
-                    selected
-                      ? "border-[#E5A024] bg-[#060D18] shadow-[2px_2px_0_#B8282E]"
-                      : "border-[#F4E7CE]/20 bg-[#0B1628] hover:border-[#E5A024]/60"
-                  }`}
-                >
-                  <GiftChestIcon category={option.gift} className="h-10 w-10" />
-                  <span className="flex items-center gap-1 font-mono text-[11px] font-bold text-[#F4E7CE]">
-                    <span
-                      className="inline-block h-2.5 w-2.5 rotate-45 border border-[#060D18]"
-                      style={{ backgroundColor: option.swatch }}
-                    />
-                    {option.flame}
-                  </span>
-                  <span className="text-[10px] text-[#DFCFAF]">{option.gift}</span>
-                </button>
-              );
-            })}
-          </div>
-          <label className="flex items-center justify-between gap-2 rounded border border-[#E5A024]/30 bg-[#060D18] px-2.5 py-1.5">
-            <span className="font-mono text-[11px] font-bold uppercase text-[#E5A024]">Seal digits</span>
-            <input
-              value={pulse}
-              inputMode="numeric"
-              onChange={(e) => setPulse(e.target.value.replace(/[^0-9]/g, "").slice(0, 2))}
-              placeholder="2 digits"
-              className="w-24 rounded border border-[#E5A024]/40 bg-[#0B1628] p-2 text-center font-mono text-[#F4E7CE]"
-            />
-          </label>
-          <button
-            type="button"
-            disabled={state.escapeState.magiRerouted || !road || !flame || !pulse}
-            onClick={() => onSubmitMagi(road, `${flame}-${pulse}`)}
-            className="w-full rounded bg-[#E5A024] py-2.5 text-xs font-bold uppercase text-[#060D18] disabled:opacity-40"
-          >
-            {state.escapeState.magiRerouted ? "Magi Rerouted ✓" : "Light Ridge Beacon"}
-          </button>
+          {beaconLit ? (
+            <div className="rounded-lg border-2 border-[#E5A024] bg-[#060D18] p-3 text-center">
+              <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#E5A024]">
+                Magi Rerouted ✓
+              </div>
+              <div className="mt-1 font-mono text-base font-black text-[#F4E7CE]">
+                {state.escapeState.magiCode ?? "Verified Signal Lit"}
+              </div>
+              <p className="mt-1 text-[11px] text-[#DFCFAF]">
+                Eastern caravan diverted around Herod's checkpoint via the Ridge Beacon.
+              </p>
+            </div>
+          ) : (
+            <>
+              <select
+                value={road}
+                onChange={(e) => setRoad(e.target.value)}
+                className="w-full rounded border border-[#E5A024]/40 bg-[#060D18] p-2 font-mono text-[#F4E7CE]"
+              >
+                <option value="">-- Select Return Road --</option>
+                {MAGI_ROADS.map((r) => (
+                  <option key={r.code} value={r.code}>
+                    {r.code} · {r.name} ({r.bearing}, {r.beacon}) — {r.status}
+                  </option>
+                ))}
+              </select>
+              <div role="group" aria-label="Flame colour" className="grid grid-cols-3 gap-2">
+                {FLAME_OPTIONS.map((option) => {
+                  const selected = flame === option.flame;
+                  return (
+                    <button
+                      key={option.flame}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => {
+                        sfx.play("click");
+                        setFlame(selected ? "" : option.flame);
+                      }}
+                      className={`flex flex-col items-center rounded-lg border-2 px-1 pb-1.5 pt-1 transition ${
+                        selected
+                          ? "border-[#E5A024] bg-[#060D18] shadow-[2px_2px_0_#B8282E]"
+                          : "border-[#F4E7CE]/20 bg-[#0B1628] hover:border-[#E5A024]/60"
+                      }`}
+                    >
+                      <GiftChestIcon category={option.gift} className="h-10 w-10" />
+                      <span className="flex items-center gap-1 font-mono text-[11px] font-bold text-[#F4E7CE]">
+                        <span
+                          className="inline-block h-2.5 w-2.5 rotate-45 border border-[#060D18]"
+                          style={{ backgroundColor: option.swatch }}
+                        />
+                        {option.flame}
+                      </span>
+                      <span className="text-[10px] text-[#DFCFAF]">{option.gift}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <label className="flex items-center justify-between gap-2 rounded border border-[#E5A024]/30 bg-[#060D18] px-2.5 py-1.5">
+                <span className="font-mono text-[11px] font-bold uppercase text-[#E5A024]">Seal digits</span>
+                <input
+                  value={pulse}
+                  inputMode="numeric"
+                  onChange={(e) => setPulse(e.target.value.replace(/[^0-9]/g, "").slice(0, 2))}
+                  placeholder="2 digits"
+                  className="w-24 rounded border border-[#E5A024]/40 bg-[#0B1628] p-2 text-center font-mono text-[#F4E7CE]"
+                />
+              </label>
+              <button
+                type="button"
+                disabled={!road || !flame || !pulse}
+                onClick={() => onSubmitMagi(road, `${flame}-${pulse}`)}
+                className="w-full rounded bg-[#E5A024] py-2.5 text-xs font-bold uppercase text-[#060D18] disabled:opacity-40"
+              >
+                Light Ridge Beacon
+              </button>
+            </>
+          )}
         </div>
       )}
 
@@ -241,13 +257,16 @@ export const Act3Mobile: React.FC<Props> = ({
               </div>
               <div className="space-y-1">
                 {PATROL_SCHEDULE.map((p) => (
-                  <div key={p.nodeId} className="flex justify-between border-b border-[#12213A] pb-0.5">
-                    <span className="font-mono text-[#F4E7CE]">
-                      {p.nodeId} · {p.location}
-                    </span>
-                    <span className="font-mono text-[#B8282E]">
-                      {p.patrolHours} · {p.note}
-                    </span>
+                  <div key={p.nodeId} className="border-b border-[#12213A] pb-1.5 last:border-b-0 last:pb-0">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="font-mono font-bold text-[#F4E7CE]">
+                        {p.nodeId} · {p.location}
+                      </span>
+                      <span className="shrink-0 whitespace-nowrap font-mono font-semibold text-red-300">
+                        {p.patrolHours}
+                      </span>
+                    </div>
+                    <div className="mt-0.5 text-[10px] text-[#DFCFAF]">{p.note}</div>
                   </div>
                 ))}
               </div>
@@ -314,60 +333,76 @@ export const Act3Mobile: React.FC<Props> = ({
             Allocate escape resources from Tray D's manifest: <strong>Gold</strong> = Total Net Gold minas (exile funds);{" "}
             <strong>Frankincense</strong> = Compromised Chest Seal digits; <strong>Myrrh</strong> = Total Net Myrrh minas.
           </p>
-          <div className="grid grid-cols-3 gap-2">
-            {PROVISION_FIELDS.map((field) => {
-              const value = provisions[field.key];
-              const setValue = setProvision[field.key];
-              const step = (delta: number) => {
-                sfx.play("click");
-                setValue(stepAmount(value, delta));
-              };
-              return (
-                <div key={field.key} className="flex min-w-0 flex-col items-center rounded-lg border border-[#E5A024]/30 bg-[#0B1628] p-1.5">
-                  <GiftChestIcon category={field.category} className="h-10 w-10" />
-                  <label htmlFor={`seal-${field.key}`} className="text-[11px] font-bold text-[#E5A024]">
-                    {field.label}
-                  </label>
-                  <div className="mt-1 grid w-full grid-cols-[1.5rem_minmax(0,1fr)_1.5rem] items-stretch gap-1">
-                    <button
-                      type="button"
-                      aria-label={`Decrease ${field.label}`}
-                      onClick={() => step(-1)}
-                      className="rounded border border-[#E5A024]/50 bg-[#12213A] font-mono text-sm font-bold text-[#F4E7CE] active:bg-[#E5A024] active:text-[#060D18]"
-                    >
-                      −
-                    </button>
-                    <input
-                      id={`seal-${field.key}`}
-                      type="number"
-                      inputMode="numeric"
-                      min={0}
-                      value={value}
-                      placeholder="?"
-                      onChange={(e) => setValue(e.target.value)}
-                      className="w-full min-w-0 rounded border border-[#E5A024]/40 bg-[#060D18] px-0 py-2 text-center font-mono text-base text-[#F4E7CE] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                    />
-                    <button
-                      type="button"
-                      aria-label={`Increase ${field.label}`}
-                      onClick={() => step(1)}
-                      className="rounded border border-[#E5A024]/50 bg-[#12213A] font-mono text-sm font-bold text-[#F4E7CE] active:bg-[#E5A024] active:text-[#060D18]"
-                    >
-                      +
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-          <button
-            type="button"
-            disabled={state.escapeState.giftSealLocked || !gold || !frankincense || !myrrh}
-            onClick={() => onSubmitGiftSeal(Number(gold), Number(frankincense), Number(myrrh))}
-            className="w-full rounded bg-[#E5A024] py-2.5 text-xs font-bold uppercase text-[#060D18] disabled:opacity-40"
-          >
-            {state.escapeState.giftSealLocked ? "Provision Seal Unlocked ✓" : "Unlock Border Crossing"}
-          </button>
+          {state.escapeState.giftSealLocked ? (
+            <div className="rounded-lg border-2 border-[#E5A024] bg-[#060D18] p-3 text-center">
+              <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#E5A024]">
+                Provision Seal Unlocked ✓
+              </div>
+              <div className="mt-1 font-mono text-base font-black text-[#F4E7CE]">
+                {state.escapeState.giftSealCode ?? "Verified"}
+              </div>
+              <p className="mt-1 text-[11px] text-[#DFCFAF]">
+                Exile provisions sealed and cleared for the Egyptian border crossing.
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-3 gap-2">
+                {PROVISION_FIELDS.map((field) => {
+                  const value = provisions[field.key];
+                  const setValue = setProvision[field.key];
+                  const step = (delta: number) => {
+                    sfx.play("click");
+                    setValue(stepAmount(value, delta));
+                  };
+                  return (
+                    <div key={field.key} className="flex min-w-0 flex-col items-center rounded-lg border border-[#E5A024]/30 bg-[#0B1628] p-1.5">
+                      <GiftChestIcon category={field.category} className="h-10 w-10" />
+                      <label htmlFor={`seal-${field.key}`} className="text-[11px] font-bold text-[#E5A024]">
+                        {field.label}
+                      </label>
+                      <div className="mt-1 grid w-full grid-cols-[1.5rem_minmax(0,1fr)_1.5rem] items-stretch gap-1">
+                        <button
+                          type="button"
+                          aria-label={`Decrease ${field.label}`}
+                          onClick={() => step(-1)}
+                          className="rounded border border-[#E5A024]/50 bg-[#12213A] font-mono text-sm font-bold text-[#F4E7CE] active:bg-[#E5A024] active:text-[#060D18]"
+                        >
+                          −
+                        </button>
+                        <input
+                          id={`seal-${field.key}`}
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          value={value}
+                          placeholder="?"
+                          onChange={(e) => setValue(e.target.value)}
+                          className="w-full min-w-0 rounded border border-[#E5A024]/40 bg-[#060D18] px-0 py-2 text-center font-mono text-base text-[#F4E7CE] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                        />
+                        <button
+                          type="button"
+                          aria-label={`Increase ${field.label}`}
+                          onClick={() => step(1)}
+                          className="rounded border border-[#E5A024]/50 bg-[#12213A] font-mono text-sm font-bold text-[#F4E7CE] active:bg-[#E5A024] active:text-[#060D18]"
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <button
+                type="button"
+                disabled={!gold || !frankincense || !myrrh}
+                onClick={() => onSubmitGiftSeal(Number(gold), Number(frankincense), Number(myrrh))}
+                className="w-full rounded bg-[#E5A024] py-2.5 text-xs font-bold uppercase text-[#060D18] disabled:opacity-40"
+              >
+                Unlock Border Crossing
+              </button>
+            </>
+          )}
         </div>
       )}
     </div>

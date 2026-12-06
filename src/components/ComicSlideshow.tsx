@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { STORY_DECKS } from "../../shared/puzzleData";
 import type { StorySlideState } from "../../shared/types";
+import { sfx } from "../lib/sfx";
 import { SlideAtmosphereOverlay } from "./art/SlideAtmosphereOverlay";
 
 interface Props {
@@ -15,10 +16,19 @@ export const ComicSlideshow: React.FC<Props> = ({ slideState, onPrev, onNext, on
   const current = slides[Math.min(slideState.index, slides.length - 1)];
   const isLast = slideState.index >= slides.length - 1;
   const [imgFailed, setImgFailed] = useState(false);
+  const slideKeyRef = useRef(`${slideState.deckId}:${slideState.index}`);
 
   useEffect(() => {
     setImgFailed(false);
   }, [current.image]);
+
+  useEffect(() => {
+    const nextKey = `${slideState.deckId}:${slideState.index}`;
+    if (slideKeyRef.current !== nextKey) {
+      slideKeyRef.current = nextKey;
+      sfx.play("slide");
+    }
+  }, [slideState.deckId, slideState.index]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -38,8 +48,20 @@ export const ComicSlideshow: React.FC<Props> = ({ slideState, onPrev, onNext, on
   }, [onNext, onPrev, onDismiss]);
 
   return (
-    <div className="panel-reveal mx-auto flex max-w-5xl flex-col gap-4">
-      <div className="riso-card relative aspect-video w-full overflow-hidden rounded-2xl border-2 border-[#E5A024] bg-[#060D18]">
+    <div className="panel-reveal mx-auto flex max-w-4xl flex-col gap-3">
+      <div
+        onClick={onNext}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === " " || e.key === "Enter") {
+            e.preventDefault();
+            onNext();
+          }
+        }}
+        title="Click panel to advance"
+        className="riso-card group relative aspect-video w-full cursor-pointer overflow-hidden rounded-2xl border-2 border-[#E5A024] bg-[#060D18]"
+      >
         {!imgFailed ? (
           <img
             key={current.image}
@@ -63,18 +85,21 @@ export const ComicSlideshow: React.FC<Props> = ({ slideState, onPrev, onNext, on
         <SlideAtmosphereOverlay imagePath={current.image} />
         <div className="riso-grain pointer-events-none absolute inset-0" />
 
-        {/* Graphic vignette scrim for caption contrast */}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#060D18]/92 via-transparent to-[#060D18]/35" />
+        {/* Graphic vignette scrim for high-contrast caption legibility on bright panels */}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#060D18] via-[#060D18]/65 via-35% to-[#060D18]/40" />
 
         {/* Top-left graphic espionage location stamp */}
-        <div className="absolute left-5 top-4 flex items-center gap-2">
-          <span className="border-2 border-[#E5A024] bg-[#0B1628]/95 px-3 py-1 font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#F4E7CE] shadow-[3px_3px_0_#B8282E]">
+        <div
+          key={`loc-${slideState.deckId}-${slideState.index}`}
+          className="anim-caption-rise pointer-events-none absolute left-5 top-4 flex items-center gap-2"
+        >
+          <span className="border-2 border-[#E5A024] bg-[#060D18]/95 px-3 py-1 font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#F4E7CE] shadow-[3px_3px_0_#B8282E]">
             {current.location}
           </span>
         </div>
 
         {/* Top-right panel counter */}
-        <div className="absolute right-5 top-4 flex items-center gap-2 rounded-full border border-[#E5A024]/40 bg-[#060D18]/80 px-3 py-1.5">
+        <div className="pointer-events-none absolute right-5 top-4 flex items-center gap-2 rounded-full border border-[#E5A024]/40 bg-[#060D18]/80 px-3 py-1.5">
           {slides.map((_, idx) => (
             <span
               key={idx}
@@ -86,14 +111,22 @@ export const ComicSlideshow: React.FC<Props> = ({ slideState, onPrev, onNext, on
         </div>
 
         {/* Bottom narration caption box */}
-        <div className="absolute inset-x-5 bottom-5 rounded-xl border-2 border-[#E5A024]/70 bg-[#0B1628]/92 px-6 py-4 backdrop-blur-sm">
-          <div className="flex items-center gap-2">
-            <span className="h-2 w-2 bg-[#B8282E]" />
-            <span className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#E5A024]">
-              {current.title}
+        <div
+          key={`cap-${slideState.deckId}-${slideState.index}`}
+          className="anim-caption-rise pointer-events-none absolute inset-x-5 bottom-5 rounded-xl border-2 border-[#E5A024] bg-[#060D18]/95 px-6 py-4 shadow-[0_8px_30px_rgba(6,13,24,0.92)] backdrop-blur-sm"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="h-2 w-2 bg-[#B8282E]" />
+              <span className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#E5A024]">
+                {current.title}
+              </span>
+            </div>
+            <span className="rounded border border-[#E5A024]/40 bg-[#12213A] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#F4E7CE]">
+              Read Aloud
             </span>
           </div>
-          <p className="mt-1 font-serif text-xl leading-snug text-[#F4E7CE] md:text-2xl">
+          <p className="mt-1.5 font-serif text-xl leading-snug text-[#F4E7CE] md:text-2xl">
             {current.caption}
           </p>
         </div>

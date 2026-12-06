@@ -302,14 +302,14 @@ export const TrayD: React.FC<Props> = ({ readOnly, solved, guidedMode, onPin }) 
                     <div className="truncate text-[11px] text-[#F4E7CE]">{c.gift}</div>
                   </div>
                 </div>
-                <div className="mt-0.5 font-mono text-[10px]">
-                  Net: {c.net}m ·{" "}
+                <div className="mt-1.5 space-y-0.5 font-mono text-[10px]">
+                  <div>Net: {c.net}m</div>
                   {knownGross !== undefined ? (
-                    <span className="font-bold text-[#E5A024]">
-                      Gross: {knownGross}m (Tare {tare}m)
-                    </span>
+                    <div className="font-bold text-[#E5A024]">
+                      Gross: {knownGross}m · Tare {tare}m
+                    </div>
                   ) : (
-                    <span className="text-[#B8282E]">Gross: Unweighed</span>
+                    <div className="text-[#F87171]">Gross: Unweighed</div>
                   )}
                 </div>
               </button>

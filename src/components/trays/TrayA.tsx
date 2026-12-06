@@ -178,9 +178,9 @@ export const TrayA: React.FC<Props> = ({ readOnly, solved, guidedMode, onPin }) 
 
         {/* Animated SVG Roman Coin Currency Abacus */}
         <div className="mt-3 rounded border-2 border-[#0B1628]/40 bg-[#DFCFAF] p-2.5">
-          <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#0B1628]">
+          <div className="flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-wider text-[#0B1628]">
             <span>Roman Coin Currency Abacus</span>
-            <span className="font-mono text-[#B8282E]">24 Denarii ÷ {exchangeRate}</span>
+            <span className="whitespace-nowrap font-mono text-[#B8282E]">24 Denarii ÷ {exchangeRate}</span>
           </div>
 
           <CoinAbacus exchangeRate={exchangeRate} />
@@ -257,7 +257,7 @@ export const TrayA: React.FC<Props> = ({ readOnly, solved, guidedMode, onPin }) 
           <span>
             {guidedMode ? "Share Aloud → Donor Note for Tray B (Astrolabe)" : "Surveyor's Scroll Margin Sketch"}
           </span>
-          <span className="font-mono text-[10px]">14 BC</span>
+          <span className="shrink-0 whitespace-nowrap font-mono text-[10px]">14 BC</span>
         </div>
         <div className="mt-2 flex items-center gap-3">
           <RoadSurveyDiagram />

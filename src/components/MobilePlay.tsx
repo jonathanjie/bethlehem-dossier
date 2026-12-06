@@ -24,11 +24,24 @@ interface Props {
   initialRoomCode: string;
 }
 
+const PHASE_STEPS: { id: RoomState["phase"]; label: string }[] = [
+  { id: "ACT_1_ONBOARDING", label: "Act 1" },
+  { id: "ACT_2_DOSSIER", label: "Act 2" },
+  { id: "TWIST_CIPHER", label: "Order #9" },
+  { id: "ACT_3_ESCAPE_MAP", label: "Escape" },
+  { id: "DEBRIEF_HISTORICITY", label: "Debrief" }
+];
+
 /** Framed 16:9 copy of the comic panel on the TV. Falls back to the crest if the image fails. */
-const SlidePreview: React.FC<{ src: string; alt: string }> = ({ src, alt }) => {
+const SlidePreview: React.FC<{ src: string; alt: string; onZoom?: () => void }> = ({ src, alt, onZoom }) => {
   const [failed, setFailed] = useState(false);
   return (
-    <div className="relative aspect-video w-full overflow-hidden rounded-md border-2 border-[#060D18] bg-[#060D18] shadow-[3px_3px_0_#E5A024]">
+    <button
+      type="button"
+      onClick={onZoom}
+      className="group relative aspect-video w-full overflow-hidden rounded-md border-2 border-[#060D18] bg-[#060D18] text-left shadow-[3px_3px_0_#E5A024]"
+      title="Tap to zoom comic panel"
+    >
       {failed ? (
         <div className="flex h-full w-full items-center justify-center">
           <ArchiveCrestSvg className="h-20 w-20 opacity-80" />
@@ -36,8 +49,11 @@ const SlidePreview: React.FC<{ src: string; alt: string }> = ({ src, alt }) => {
       ) : (
         <img src={src} alt={alt} loading="lazy" onError={() => setFailed(true)} className="h-full w-full object-cover" />
       )}
+      <span className="absolute bottom-2 right-2 rounded border border-[#E5A024]/60 bg-[#060D18]/85 px-2 py-0.5 font-mono text-[10px] font-bold text-[#E5A024]">
+        Tap to Zoom
+      </span>
       <div className="pointer-events-none absolute inset-0 border border-[#F4E7CE]/20" />
-    </div>
+    </button>
   );
 };
 
@@ -54,15 +70,57 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
   const [lockerOpen, setLockerOpen] = useState(false);
   const [soloShowAllCards, setSoloShowAllCards] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
+  const [joinNotice, setJoinNotice] = useState<string | null>(null);
   const [act1Pick, setAct1Pick] = useState("");
+  const [now, setNow] = useState(Date.now());
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [draftName, setDraftName] = useState(name);
+  const [sfxMuted, setSfxMuted] = useState(() => sfx.muted);
+  const [zoomedSlideOpen, setZoomedSlideOpen] = useState(false);
   const clientRef = useRef<RoomClient | null>(null);
+  const wasRegisteredRef = useRef(false);
 
   useEffect(() => {
-    if (!joined) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  useEffect(() => {
+    setZoomedSlideOpen(false);
+  }, [state.storySlide?.deckId, state.storySlide?.index, state.storySlide]);
+
+  useEffect(() => {
+    if (!joined) {
+      wasRegisteredRef.current = false;
+      return;
+    }
     const client = new RoomClient(
       roomCode,
       false,
-      (s) => setState(s),
+      (s) => {
+        const isInRoom = Boolean(s.players[playerId]);
+        if (isInRoom) {
+          wasRegisteredRef.current = true;
+        } else if (wasRegisteredRef.current && s.roomCode === roomCode) {
+          // Room was reset or host removed this seat — drop cleanly back to Join screen
+          wasRegisteredRef.current = false;
+          setJoined(false);
+          setFeedback(null);
+          setAct1Pick("");
+          setShowHints(false);
+          setHintTier(0);
+          setLockerOpen(false);
+          setProfileOpen(false);
+          setJoinNotice(
+            s.phase === "LOBBY"
+              ? "Table was reset by Host — tap Enter Archive to rejoin."
+              : "Seat removed by Host — tap Enter Archive to rejoin."
+          );
+          setState(s);
+          return;
+        }
+        setState(s);
+      },
       (fb) => {
         if (fb.playerId === playerId) {
           setFeedback({ ok: fb.ok, message: fb.message });
@@ -74,7 +132,7 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
     clientRef.current = client;
     client.send({ type: "JOIN_ROOM", playerId, name, role: "player" });
     return () => client.close();
-  }, [joined, roomCode, name, playerId]);
+  }, [joined, roomCode, playerId]);
 
   if (!joined) {
     return (
@@ -82,6 +140,11 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
         <div className="riso-card mx-auto w-full max-w-sm space-y-4 rounded-xl border-2 border-[#E5A024]/60 bg-[#12213A] p-6">
           <ArchiveCrestSvg className="mx-auto h-24 w-24" />
           <h1 className="text-center font-serif text-2xl font-bold text-[#F4E7CE]">Join Herod's Desk</h1>
+          {joinNotice && (
+            <div className="rounded-lg border border-[#E5A024]/60 bg-[#060D18] px-3 py-2 text-center text-xs text-[#E5A024]">
+              {joinNotice}
+            </div>
+          )}
           <div>
             <label className="font-mono text-xs font-bold uppercase text-[#E5A024]">Room Code</label>
             <input
@@ -102,7 +165,12 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
           <button
             disabled={!name.trim()}
             onClick={() => {
-              localStorage.setItem("bethlehem_player_name", name.trim());
+              const trimmed = name.trim();
+              localStorage.setItem("bethlehem_player_name", trimmed);
+              setName(trimmed);
+              setDraftName(trimmed);
+              setJoinNotice(null);
+              setFeedback(null);
               setJoined(true);
             }}
             className="w-full rounded-lg bg-[#B8282E] py-3 font-bold uppercase tracking-wider text-[#F4E7CE] hover:bg-[#9E1F25] disabled:opacity-40"
@@ -130,16 +198,103 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
     : null;
 
   const showLockerButton = state.phase === "TWIST_CIPHER" || state.phase === "ACT_3_ESCAPE_MAP";
+  const remainingMs = state.paused
+    ? state.remainingMsWhenPaused
+    : state.timerEndsAt
+    ? Math.max(0, state.timerEndsAt - now)
+    : 55 * 60 * 1000;
+  const mins = Math.floor(remainingMs / 60000);
+  const secs = Math.floor((remainingMs % 60000) / 1000);
+  const inGraceTime =
+    state.phase !== "LOBBY" && state.phase !== "DEBRIEF_HISTORICITY" && !state.paused && remainingMs === 0;
+  const activeStepIdx = PHASE_STEPS.findIndex((p) => p.id === state.phase);
+  const pinnedList = (["A", "B", "C", "D"] as TrayId[]).filter((t) => Boolean(state.pinnedFindings[t]));
+  const displayName = state.players[playerId]?.name ?? name;
 
   return (
     <div className="min-h-screen bg-[#0B1628] pb-24 text-[#F4E7CE]">
       {/* Sticky Top Header */}
       <div className="sticky top-0 z-20 border-b-2 border-[#E5A024]/40 bg-[#060D18]/95 px-4 py-2.5 backdrop-blur">
-        <div className="flex items-center justify-between">
-          <span className="font-serif text-sm font-bold text-[#F4E7CE]">
-            {name} · <span className="font-mono text-xs text-[#E5A024]">{state.roomCode}</span>
-          </span>
-          <div className="flex items-center gap-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="relative flex min-w-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setDraftName(displayName);
+                setProfileOpen((v) => !v);
+              }}
+              className="flex min-w-0 items-center gap-1 rounded border border-[#E5A024]/30 bg-[#12213A]/70 px-2 py-1 text-left font-serif text-sm font-bold text-[#F4E7CE] hover:border-[#E5A024]"
+              title="Rename / Switch Room / Audio"
+            >
+              <span className="truncate">{displayName}</span>
+              <span className="shrink-0 font-mono text-[11px] text-[#E5A024]">▾</span>
+            </button>
+            {state.phase === "LOBBY" && (
+              <span className="shrink-0 font-mono text-xs text-[#E5A024]">{state.roomCode}</span>
+            )}
+
+            {profileOpen && (
+              <div className="riso-card absolute left-0 top-10 z-40 w-64 space-y-2.5 rounded-xl border-2 border-[#E5A024] bg-[#060D18] p-3 text-xs shadow-2xl">
+                <div className="flex items-center justify-between border-b border-[#E5A024]/30 pb-1.5">
+                  <span className="font-mono font-bold uppercase text-[#E5A024]">Analyst Desk Seat</span>
+                  <button type="button" onClick={() => setProfileOpen(false)} className="text-[#DFCFAF]">
+                    Close
+                  </button>
+                </div>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const trimmed = draftName.trim().slice(0, 24) || "Analyst";
+                    setName(trimmed);
+                    localStorage.setItem("bethlehem_player_name", trimmed);
+                    clientRef.current?.send({ type: "RENAME_PLAYER", playerId, name: trimmed });
+                    setProfileOpen(false);
+                  }}
+                  className="flex gap-1.5"
+                >
+                  <input
+                    value={draftName}
+                    onChange={(e) => setDraftName(e.target.value)}
+                    placeholder="Your name"
+                    className="min-w-0 flex-1 rounded border border-[#E5A024]/40 bg-[#0B1628] px-2 py-1 text-xs text-[#F4E7CE]"
+                  />
+                  <button type="submit" className="rounded bg-[#E5A024] px-2.5 py-1 font-bold text-[#060D18]">
+                    Save
+                  </button>
+                </form>
+                <div className="flex items-center justify-between">
+                  <span className="text-[#DFCFAF]">Phone Sound Effects</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !sfxMuted;
+                      setSfxMuted(next);
+                      sfx.setMuted(next);
+                    }}
+                    className={`rounded px-2 py-0.5 font-mono text-[10px] font-bold ${
+                      sfxMuted ? "bg-[#12213A] text-[#DFCFAF]" : "bg-[#E5A024] text-[#060D18]"
+                    }`}
+                  >
+                    {sfxMuted ? "MUTED" : "ON"}
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    wasRegisteredRef.current = false;
+                    setProfileOpen(false);
+                    setJoinNotice(null);
+                    setFeedback(null);
+                    setJoined(false);
+                  }}
+                  className="w-full rounded border border-[#B8282E]/70 bg-[#12213A] py-1.5 font-bold text-[#FCA5A5]"
+                >
+                  Switch Room / Leave Seat
+                </button>
+              </div>
+            )}
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
             {showLockerButton && (
               <button
                 type="button"
@@ -176,60 +331,126 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
           </div>
         </div>
 
-        {/* Sticky Shared Desk Tray Pool (Act 2) */}
-        {state.phase === "ACT_2_DOSSIER" && (
-          <div className="mt-2 grid grid-cols-4 gap-1.5">
-            {(["A", "B", "C", "D"] as TrayId[]).map((tid) => {
-              const pinned = Boolean(state.pinnedFindings[tid]);
-              const holder = state.trayOwners[tid];
-              const holderLabel = pinned
-                ? "Done"
-                : holder === playerId
-                ? "Yours"
-                : holder
-                ? state.players[holder]?.name?.slice(0, 6) || "Busy"
-                : "Open";
-              const holderIcon = pinned ? "verifiedStamp" : holder === playerId ? "claimHand" : holder ? "peekEye" : null;
+        {/* Phase Progress Strip + Synced Countdown */}
+        {state.phase !== "LOBBY" && (
+          <div className="mt-2 flex items-center gap-1.5 text-[10px]">
+            <span
+              className={`shrink-0 rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                inGraceTime
+                  ? "animate-pulse border-[#B8282E] bg-[#7E191E] text-[#F4E7CE]"
+                  : "border-[#E5A024]/50 bg-[#0B1628] text-[#E5A024]"
+              }`}
+            >
+              {state.paused
+                ? "PAUSED"
+                : inGraceTime
+                ? "00:00"
+                : `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`}
+            </span>
+            {PHASE_STEPS.map((step, idx) => {
+              const done = activeStepIdx > idx;
+              const current = activeStepIdx === idx;
               return (
-                <button
-                  key={tid}
-                  type="button"
-                  onClick={() => {
-                    setActiveTray(tid);
-                    setHintTier(0);
-                    setFeedback(null);
-                  }}
-                  className={`rounded border-2 py-1.5 text-center text-xs transition ${
-                    activeTray === tid
-                      ? "border-[#E5A024] bg-[#12213A] font-bold text-[#F4E7CE]"
-                      : "border-[#F4E7CE]/20 bg-[#0B1628] text-[#DFCFAF]"
+                <div
+                  key={step.id}
+                  className={`flex flex-1 items-center justify-center gap-1 rounded px-1 py-0.5 font-mono font-bold ${
+                    current
+                      ? "bg-[#E5A024]/20 text-[#E5A024]"
+                      : done
+                      ? "text-[#DFCFAF]/90"
+                      : "text-[#DFCFAF]/40"
                   }`}
                 >
-                  <div className="flex items-center justify-center gap-1">
-                    <TrayEmblemIcon tray={tid} className="h-5 w-5 shrink-0" />
-                    <span>{tid}</span>
-                  </div>
-                  <div className="mt-0.5 flex items-center justify-center gap-0.5 text-[10px] text-[#E5A024]">
-                    {holderIcon && <UiActionIcon name={holderIcon} className="h-3 w-3 shrink-0" />}
-                    <span className="truncate">{holderLabel}</span>
-                  </div>
-                </button>
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      current ? "bg-[#E5A024]" : done ? "bg-[#B8282E]" : "bg-[#F4E7CE]/25"
+                    }`}
+                  />
+                  <span>{step.label}</span>
+                </div>
               );
             })}
           </div>
+        )}
+
+        {/* Sticky Shared Desk Tray Pool (Act 2) */}
+        {state.phase === "ACT_2_DOSSIER" && (
+          <>
+            <div className="mt-2 grid grid-cols-4 gap-1.5">
+              {(["A", "B", "C", "D"] as TrayId[]).map((tid) => {
+                const pinned = Boolean(state.pinnedFindings[tid]);
+                const holder = state.trayOwners[tid];
+                const holderLabel = pinned
+                  ? "Done"
+                  : holder === playerId
+                  ? "Yours"
+                  : holder
+                  ? state.players[holder]?.name?.slice(0, 6) || "Busy"
+                  : "Open";
+                const holderIcon = pinned ? "verifiedStamp" : holder === playerId ? "claimHand" : holder ? "peekEye" : null;
+                return (
+                  <button
+                    key={tid}
+                    type="button"
+                    onClick={() => {
+                      setActiveTray(tid);
+                      setHintTier(0);
+                      setFeedback(null);
+                    }}
+                    className={`rounded border-2 py-1.5 text-center text-xs transition ${
+                      activeTray === tid
+                        ? "border-[#E5A024] bg-[#12213A] font-bold text-[#F4E7CE]"
+                        : "border-[#F4E7CE]/20 bg-[#0B1628] text-[#DFCFAF]"
+                    }`}
+                  >
+                    <div className="flex items-center justify-center gap-1">
+                      <TrayEmblemIcon tray={tid} className="h-5 w-5 shrink-0" />
+                      <span>{tid}</span>
+                    </div>
+                    <div className="mt-0.5 flex items-center justify-center gap-0.5 text-[10px] text-[#E5A024]">
+                      {holderIcon && <UiActionIcon name={holderIcon} className="h-3 w-3 shrink-0" />}
+                      <span className="truncate">{holderLabel}</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {pinnedList.length > 0 && (
+              <div className="mt-1.5 flex items-center gap-1.5 overflow-x-auto pb-0.5 font-mono text-[10px]">
+                <span className="shrink-0 uppercase text-[#DFCFAF]/75">Pinned:</span>
+                {pinnedList.map((tid) => (
+                  <span
+                    key={tid}
+                    className="shrink-0 whitespace-nowrap rounded border border-[#E5A024]/50 bg-[#12213A] px-1.5 py-0.5 font-bold text-[#E5A024]"
+                  >
+                    {tid}: {state.pinnedFindings[tid]!.code} ✓
+                  </span>
+                ))}
+              </div>
+            )}
+          </>
         )}
       </div>
 
       {/* Feedback Banner */}
       {feedback && (
         <div
-          className={`mx-4 mt-3 rounded-lg border-2 p-3 text-xs font-semibold ${
+          className={`mx-4 mt-3 flex items-start justify-between gap-2 rounded-lg border-2 p-3 text-xs font-semibold ${
             feedback.ok
               ? "border-[#E5A024] bg-[#12213A] text-[#F4E7CE]"
               : "border-[#B8282E] bg-[#7E191E]/40 text-[#F4E7CE]"
           }`}
         >
-          {feedback.message}
+          <span>{feedback.message}</span>
+          <button
+            type="button"
+            onClick={() => setFeedback(null)}
+            aria-label="Dismiss message"
+            className="shrink-0 font-mono text-xs text-[#DFCFAF]"
+          >
+            ×
+          </button>
         </div>
       )}
 
@@ -240,7 +461,12 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
             <div className="inline-block border border-[#E5A024] bg-[#060D18] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-[#E5A024]">
               Watch the Main Screen · Case Briefing
             </div>
-            <SlidePreview key={activeSlide.image} src={activeSlide.image} alt={activeSlide.title} />
+            <SlidePreview
+              key={activeSlide.image}
+              src={activeSlide.image}
+              alt={activeSlide.title}
+              onZoom={() => setZoomedSlideOpen(true)}
+            />
             <h2 className="font-serif text-xl font-bold text-[#F4E7CE]">{activeSlide.title}</h2>
             <p className="font-mono text-[10px] uppercase tracking-widest text-[#E5A024]">
               {activeSlide.location}
@@ -484,6 +710,38 @@ export const MobilePlay: React.FC<Props> = ({ initialRoomCode }) => {
       </div>
 
       <DossierLocker state={state} open={lockerOpen} onClose={() => setLockerOpen(false)} />
+
+      {/* Tap-to-Zoom Comic Lightbox */}
+      {zoomedSlideOpen && activeSlide && (
+        <div
+          onClick={() => setZoomedSlideOpen(false)}
+          className="fixed inset-0 z-50 flex flex-col justify-center bg-[#060D18]/95 p-4 backdrop-blur-sm"
+        >
+          <div onClick={(e) => e.stopPropagation()} className="mx-auto w-full max-w-2xl space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="border border-[#E5A024] bg-[#12213A] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[#E5A024]">
+                {activeSlide.location}
+              </span>
+              <button
+                type="button"
+                onClick={() => setZoomedSlideOpen(false)}
+                className="rounded border border-[#F4E7CE]/30 bg-[#12213A] px-3 py-1 text-xs font-bold text-[#F4E7CE]"
+              >
+                Close ×
+              </button>
+            </div>
+            <img
+              src={activeSlide.image}
+              alt={activeSlide.title}
+              className="w-full rounded-xl border-2 border-[#E5A024] object-contain shadow-2xl"
+            />
+            <div className="rounded-lg border border-[#E5A024]/50 bg-[#12213A] p-3 text-left">
+              <div className="font-mono text-xs font-bold uppercase text-[#E5A024]">{activeSlide.title}</div>
+              <p className="mt-1 text-sm text-[#F4E7CE]">{activeSlide.caption}</p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Private 3-Tier Hints Drawer */}
       {showHints && state.phase === "ACT_2_DOSSIER" && (

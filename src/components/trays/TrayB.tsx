@@ -312,7 +312,7 @@ export const TrayB: React.FC<Props> = ({
               ))}
             </div>
             <p className="mt-2.5 text-[11px] text-[#DFCFAF]">
-              Sunset = 18:00 (Hora I). Each Roman Hour = 60 min. Dawn = Hora XII (05:00).
+              Sunset = 18:00 (Hora I). Each Roman Hour = 60 min. Dawn = Hora XII (05:00–06:00).
             </p>
           </div>
         )}
